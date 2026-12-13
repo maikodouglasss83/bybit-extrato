@@ -23,9 +23,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Versão fixa: a 3.47 marcou package:flutter/material.dart como obsoleto,
+      # e o analisador passou a barrar a publicação. Subir de versão é uma
+      # decisão à parte, com a migração para material_ui.
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: 3.44.9
           cache: true
 
       - name: Instalar dependências
