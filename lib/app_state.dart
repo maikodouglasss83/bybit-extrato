@@ -10,6 +10,7 @@ import 'services/bybit_client.dart';
 import 'services/cloud_sync.dart';
 import 'services/credentials.dart';
 import 'services/fx.dart';
+import 'services/okx_pay.dart';
 import 'services/preferences.dart';
 import 'util/brands.dart';
 import 'util/categorizer.dart';
@@ -255,7 +256,12 @@ class AppState extends ChangeNotifier {
   /// Extrato já filtrado e ordenado do mais recente para o mais antigo.
   List<LedgerEntry> get entries {
     final query = search.trim().toLowerCase();
-    final list = [..._entries, ..._pendingCard, ..._lancamentosManuais].where((e) {
+    final list = [
+      ..._entries,
+      ..._pendingCard,
+      ..._lancamentosManuais,
+      ..._okxEntries,
+    ].where((e) {
       if (!_matchesFilter(e)) return false;
       if (query.isEmpty) return true;
       return e.coin.toLowerCase().contains(query) ||
@@ -430,7 +436,16 @@ class AppState extends ChangeNotifier {
   /// lugar de formas diferentes a cada mês. Sem isso, `DM*Spotify` e
   /// `DM *Spotify` virariam dois compromissos separados na agenda — um pago,
   /// outro eternamente pendente.
-  String _merchantKey(LedgerEntry e) => merchantKeyFor(e.note);
+  String _merchantKey(LedgerEntry e) {
+    // A compra do OKX não traz estabelecimento: vale o nome que o usuário
+    // deu. Sem nome, cada compra é um lugar só dela — senão ajustar uma
+    // mudaria todas.
+    if (_ehCompraOkx(e)) {
+      final nome = _nomeOkx(e);
+      return nome == null ? 'okx:${e.id}' : merchantKeyFor(nome);
+    }
+    return merchantKeyFor(e.note);
+  }
 
   static String merchantKeyFor(String? merchant) {
     final bruto = (merchant ?? '').trim();
@@ -471,6 +486,7 @@ class AppState extends ChangeNotifier {
 
   /// A categoria que a compra teria sem o ajuste só dela.
   String _categoriaDoLugar(LedgerEntry e) {
+    if (_ehCompraOkx(e)) return _categoriaOkx(e);
     final key = _merchantKey(e);
     if (key.isNotEmpty) {
       final override = _categoryOverrides[key];
@@ -505,12 +521,18 @@ class AppState extends ChangeNotifier {
       final override = _nameOverrides[key];
       if (override != null && override.isNotEmpty) return override;
     }
+    if (_ehCompraOkx(e)) return _nomeOkx(e) ?? OkxPay.nomePadrao;
     return e.note ?? kindLabel(e.kind, e.rawType);
   }
 
   /// Nome que valeria sem o apelido desta compra — o do estabelecimento, ou
   /// o que veio da Bybit.
   String merchantNameOf(LedgerEntry e) {
+    if (_ehCompraOkx(e)) {
+      final modelo = _modeloOkx(e);
+      return (modelo == null ? null : _entryNameOverrides[modelo.id]) ??
+          OkxPay.nomePadrao;
+    }
     final key = _merchantKey(e);
     if (key.isNotEmpty) {
       final override = _nameOverrides[key];
@@ -574,6 +596,20 @@ class AppState extends ChangeNotifier {
     String? category,
     bool onlyThis = false,
   }) async {
+    // No OKX o nome é o que identifica a compra, então ele vale sempre só
+    // para ela — e vem antes da categoria, que passa a seguir o nome novo.
+    if (_ehCompraOkx(e) && name != null) {
+      final limpo = name.trim();
+      final porCompra = Map<String, String>.from(_entryNameOverrides);
+      if (limpo.isEmpty || limpo == OkxPay.nomePadrao) {
+        porCompra.remove(e.id);
+      } else {
+        porCompra[e.id] = limpo;
+      }
+      _entryNameOverrides = porCompra;
+      name = null;
+    }
+
     final key = _merchantKey(e);
     if (key.isEmpty) return;
 
@@ -1854,8 +1890,171 @@ class AppState extends ChangeNotifier {
       ..._entries.where((e) => e.isCard),
       ..._pendingCard,
       ..._lancamentosManuais,
+      ..._okxEntries.where((e) => e.isCard),
     ]..sort((a, b) => b.time.compareTo(a.time));
     return list;
+  }
+
+  // ---------------------------------------------------------------------
+  // OKX Pay
+  // ---------------------------------------------------------------------
+
+  /// Endereço público da carteira OKX Pay, na X Layer.
+  String? okxAddress;
+
+  /// Transferências lidas da blockchain, em dólar.
+  List<OkxTransfer> _okxTransfers = const [];
+
+  /// As transferências já como lançamentos, em real. Ficam fora de [_entries]
+  /// pelo mesmo motivo dos manuais: não são da Bybit, e a blockchain guarda o
+  /// histórico inteiro, então não precisam ir para o arquivo da nuvem.
+  List<LedgerEntry> _okxEntries = const [];
+
+  /// Valor em dólar de cada compra, pelo identificador. É por ele que uma
+  /// compra nova reconhece outra já nomeada: em real, o valor muda com a
+  /// cotação.
+  Map<String, double> _okxDolares = const {};
+
+  bool okxSyncing = false;
+  String? okxError;
+  DateTime? okxLastSync;
+
+  int get okxCount => _okxEntries.length;
+
+  /// Quanto saiu ou entrou em dólar (USDG), como a blockchain registrou.
+  double? dolaresOkx(LedgerEntry e) => _okxDolares[e.id];
+
+  void _montarOkx() {
+    final endereco = okxAddress;
+    final taxa = usdBrl;
+    // Sem cotação não dá para pôr em real, e os totais somam em real.
+    if (endereco == null || taxa == null) {
+      _okxEntries = const [];
+      _okxDolares = const {};
+      return;
+    }
+    _okxEntries = OkxPay.lancamentos(
+      _okxTransfers,
+      carteira: endereco,
+      usdBrl: taxa,
+    );
+    _okxDolares = {
+      for (final e in _okxEntries) e.id: e.change.abs() / taxa,
+    };
+  }
+
+  /// Cadastra (ou troca) a carteira e já busca as transferências.
+  /// Devolve o motivo quando não dá para usar o endereço.
+  Future<String?> salvarCarteiraOkx(String endereco) async {
+    final limpo = endereco.trim().toLowerCase();
+    if (!OkxPay.enderecoValido(limpo)) {
+      return 'Endereço inválido. Ele começa com 0x e tem 42 caracteres.';
+    }
+    if (limpo != okxAddress) _okxTransfers = const [];
+    okxAddress = limpo;
+    okxError = null;
+    _montarOkx();
+    notifyListeners();
+    await _preferences.saveOkxAddress(limpo);
+    await _preferences.saveOkxTransfers(_okxTransfers);
+    _syncPreference(_kSyncCarteiraOkx, limpo);
+    await sincronizarOkx();
+    return okxError;
+  }
+
+  Future<void> removerCarteiraOkx() async {
+    okxAddress = null;
+    okxError = null;
+    okxLastSync = null;
+    _okxTransfers = const [];
+    _montarOkx();
+    notifyListeners();
+    await _preferences.saveOkxAddress(null);
+    await _preferences.saveOkxTransfers(const []);
+    _syncPreference(_kSyncCarteiraOkx, '');
+  }
+
+  /// Lê de novo a carteira na blockchain.
+  Future<void> sincronizarOkx() async {
+    final endereco = okxAddress;
+    if (endereco == null || okxSyncing) return;
+    if (!_cloud.available || !_cloud.signedIn) {
+      okxError = 'Entre com a sua conta Google para sincronizar o OKX Pay.';
+      notifyListeners();
+      return;
+    }
+
+    okxSyncing = true;
+    notifyListeners();
+    try {
+      usdBrl ??= await _fx.usdToBrl();
+      final lista = await _cloud.okxTransfers(endereco);
+      // Trocaram a carteira no meio do caminho: esta resposta é da antiga.
+      if (okxAddress == endereco) {
+        _okxTransfers = lista;
+        okxError = usdBrl == null
+            ? 'Sem a cotação do dólar agora: as compras aparecem quando ela chegar.'
+            : null;
+        okxLastSync = DateTime.now();
+        _montarOkx();
+        await _preferences.saveOkxTransfers(lista);
+      }
+    } catch (e) {
+      okxError = e is StateError ? e.message : 'Não foi possível ler o OKX Pay: $e';
+    }
+    okxSyncing = false;
+    notifyListeners();
+  }
+
+  bool _ehCompraOkx(LedgerEntry e) => e.source == OkxPay.fonte && e.isCard;
+
+  /// A blockchain não diz onde foi a compra. Uma compra sem nome procura
+  /// outra, já nomeada, com o mesmo valor em dólar — assinaturas se repetem
+  /// assim — e herda o nome e a categoria dela como sugestão.
+  LedgerEntry? _modeloOkx(LedgerEntry e) {
+    final alvo = _okxDolares[e.id];
+    if (alvo == null) return null;
+    LedgerEntry? melhor;
+    for (final o in _okxEntries) {
+      if (o.id == e.id || o.kind != e.kind) continue;
+      final nome = _entryNameOverrides[o.id];
+      if (nome == null || nome.isEmpty) continue;
+      final valor = _okxDolares[o.id];
+      if (valor == null || (valor - alvo).abs() > 0.011) continue;
+      if (melhor == null ||
+          o.time.difference(e.time).abs() < melhor.time.difference(e.time).abs()) {
+        melhor = o;
+      }
+    }
+    return melhor;
+  }
+
+  /// Nome de uma compra do OKX: o dado pelo usuário ou, na falta, o sugerido.
+  String? _nomeOkx(LedgerEntry e) {
+    final proprio = _entryNameOverrides[e.id];
+    if (proprio != null && proprio.isNotEmpty) return proprio;
+    final modelo = _modeloOkx(e);
+    return modelo == null ? null : _entryNameOverrides[modelo.id];
+  }
+
+  /// O nome e a categoria desta compra são palpite, tirado de outra compra.
+  bool isSuggestion(LedgerEntry e) =>
+      _ehCompraOkx(e) &&
+      !_entryNameOverrides.containsKey(e.id) &&
+      _modeloOkx(e) != null;
+
+  /// Categoria de uma compra do OKX sem a escolha própria dela.
+  String _categoriaOkx(LedgerEntry e) {
+    final nome = _nomeOkx(e);
+    if (nome == null) return SpendCategories.outros;
+    final lugar = _categoryOverrides[merchantKeyFor(nome)];
+    if (lugar != null) return lugar;
+    if (!_entryNameOverrides.containsKey(e.id)) {
+      final modelo = _modeloOkx(e);
+      final daOutra = modelo == null ? null : _entryCategoryOverrides[modelo.id];
+      if (daOutra != null) return daOutra;
+    }
+    return categorizeMerchant(nome);
   }
 
   // ---------------------------------------------------------------------
@@ -2364,6 +2563,8 @@ class AppState extends ChangeNotifier {
     // Sem fila, são lançamentos de antes dela: nenhum foi para a tabela.
     _manuaisAEnviar = fila?.enviar ?? _lancamentosManuais.map((e) => e.id).toSet();
     _manuaisARemover = fila?.remover ?? {};
+    okxAddress = await _preferences.loadOkxAddress();
+    _okxTransfers = await _preferences.loadOkxTransfers();
 
     // Sem projeto configurado isto é um no-op e o app segue só local.
     //
@@ -2407,6 +2608,10 @@ class AppState extends ChangeNotifier {
     final pendentes = await _preferences.loadPendingCard();
     _pendingCard = pendentes.visiveis;
     _pendingAguardando = pendentes.aguardando;
+
+    // A cotação ainda não veio; as compras do OKX aparecem quando vier.
+    _montarOkx();
+    unawaited(sincronizarOkx());
 
     final saved = await _store.load();
     if (saved == null || !saved.isValid) {
@@ -2566,6 +2771,7 @@ class AppState extends ChangeNotifier {
       final rate = await _fx.usdToBrl();
       prices = priceMap;
       if (rate != null) usdBrl = rate;
+      _montarOkx();
 
       final funding = await _optional(client.fundingBalance(), const <CoinBalance>[]);
 
@@ -2636,6 +2842,7 @@ class AppState extends ChangeNotifier {
       errorMessage = null;
       phase = LoadPhase.ready;
       unawaited(_corrigirDatasDasCompras(client));
+      unawaited(sincronizarOkx());
     } on BybitException catch (e) {
       if (e.isAuth) {
         errorMessage =
@@ -2712,6 +2919,7 @@ class AppState extends ChangeNotifier {
   static const _kSyncAssinaturas = 'manual_subscriptions';
   static const _kSyncLancamentos = 'manual_entries';
   static const _kSyncAssinaturasCanceladas = 'cancelled_subscriptions';
+  static const _kSyncCarteiraOkx = 'okx_address';
 
   /// Junta o que está na nuvem com o que está neste aparelho.
   ///
@@ -2742,6 +2950,9 @@ class AppState extends ChangeNotifier {
         _applyRemotePreferences(ajustes);
         await _persistirLancamentos();
         await _enviarLancamentos();
+        if (okxAddress != null && _okxTransfers.isEmpty) {
+          unawaited(sincronizarOkx());
+        }
 
         // Já viraram linhas: a lista antiga não pode trazê-los de volta.
         if (ajustes[_kSyncLancamentos] is List &&
@@ -2837,6 +3048,18 @@ class AppState extends ChangeNotifier {
       _aplicarDatasDaCompra();
       _preferences.savePurchaseDates(_datasDaCompra);
     }
+    if (ajustes[_kSyncCarteiraOkx] is String) {
+      final remoto = (ajustes[_kSyncCarteiraOkx] as String).trim();
+      final novo = OkxPay.enderecoValido(remoto) ? remoto.toLowerCase() : null;
+      if (novo != okxAddress) {
+        okxAddress = novo;
+        _okxTransfers = const [];
+        okxError = null;
+        _montarOkx();
+        _preferences.saveOkxAddress(novo);
+        _preferences.saveOkxTransfers(const []);
+      }
+    }
     if (ajustes[_kSyncMetaCartao] is num) {
       cardGoalUsd = (ajustes[_kSyncMetaCartao] as num).toDouble();
     }
@@ -2879,6 +3102,10 @@ class AppState extends ChangeNotifier {
     await _cloud.pushPreference(_kSyncDatasDaCompra, _datasDaCompra);
     await _cloud.pushPreference(_kSyncMetaCartao, cardGoalUsd);
     await _cloud.pushPreference(_kSyncMoeda, _showInBrl);
+    // Só quando há carteira: senão um aparelho sem ela apagaria a dos outros.
+    if (okxAddress != null) {
+      await _cloud.pushPreference(_kSyncCarteiraOkx, okxAddress);
+    }
     await _cloud.pushPreference(
       _kSyncAssinaturas,
       manualSubscriptions.map((m) => m.toJson()).toList(),

@@ -6,6 +6,7 @@ import '../util/format.dart';
 import 'connect_page.dart';
 import 'widgets/cloud_card.dart';
 import 'widgets/common.dart';
+import 'widgets/okx_card.dart';
 
 /// Preferências, informações da conexão e gestão das credenciais.
 class SettingsPage extends StatelessWidget {
@@ -128,6 +129,8 @@ class SettingsPage extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         CloudCard(state: state),
+        const SizedBox(height: 16),
+        OkxCard(state: state),
         const SizedBox(height: 16),
         AppCard(
           child: Column(

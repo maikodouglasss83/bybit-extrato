@@ -1,6 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models.dart';
+import 'okx_pay.dart';
 import 'supabase_config.dart';
 
 /// Sincronização com o Supabase.
@@ -105,6 +106,45 @@ class CloudSync {
       {'user_id': userId, 'chave': chave, 'valor': valor},
       onConflict: 'user_id,chave',
     );
+  }
+
+  // -------------------------------------------------------------------------
+  // OKX Pay
+  // -------------------------------------------------------------------------
+
+  /// Transferências da carteira OKX Pay na X Layer, pela função intermediária.
+  ///
+  /// A OKX não aceita chamadas vindas do navegador, então quem consulta é a
+  /// função `okx-xlayer` do projeto. Ela só roda para quem está logado.
+  Future<List<OkxTransfer>> okxTransfers(String endereco) async {
+    final client = _client;
+    if (client == null) throw StateError('Sincronização não configurada.');
+    if (!signedIn) {
+      throw StateError('Entre com a sua conta para sincronizar o OKX Pay.');
+    }
+
+    final FunctionResponse r;
+    try {
+      r = await client.functions.invoke(
+        'okx-xlayer',
+        body: {'address': endereco.trim()},
+      );
+    } on FunctionException catch (e) {
+      final detalhe = e.details;
+      final erro = detalhe is Map ? detalhe['erro'] : null;
+      throw StateError(erro?.toString() ??
+          'A função do OKX Pay respondeu ${e.status}.');
+    }
+
+    final dados = r.data;
+    final lista = dados is Map ? dados['transfers'] : null;
+    if (lista is! List) {
+      throw StateError('Resposta inesperada da função do OKX Pay.');
+    }
+    return [
+      for (final t in lista.whereType<Map>())
+        OkxTransfer.fromJson(Map<String, dynamic>.from(t)),
+    ];
   }
 
   // -------------------------------------------------------------------------

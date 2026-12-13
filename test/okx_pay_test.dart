@@ -1,0 +1,194 @@
+import 'package:bybit_extrato/app_state.dart';
+import 'package:bybit_extrato/models.dart';
+import 'package:bybit_extrato/services/cloud_sync.dart';
+import 'package:bybit_extrato/services/fx.dart';
+import 'package:bybit_extrato/services/okx_pay.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+const _cofre = MethodChannel('plugins.it_nomads.com/flutter_secure_storage');
+
+const _minha = '0x0507a508eeb0d815191ca7380a1d7c0dda04494c';
+
+OkxTransfer _t(String id, double valor, {String? de, String? para, int dia = 9}) =>
+    OkxTransfer(
+      txId: id,
+      time: DateTime(2026, 12, dia, 10),
+      from: de ?? _minha,
+      to: para ?? _minha,
+      amount: valor,
+      symbol: 'USDG',
+    );
+
+/// Transferências reais da carteira, como os prints do app da OKX explicam.
+final _carteira = [
+  _t('dep', 2.45, de: OkxPay.deposito, dia: 13),
+  _t('netflix-dez', 0.18, para: OkxPay.cartao, dia: 11),
+  _t('cash1', 1.365, de: OkxPay.cashback),
+  _t('netflix', 4.60, para: OkxPay.cartao),
+  _t('cash2', 8.635, de: OkxPay.cashback),
+  _t('google', 17.27, para: OkxPay.cartao),
+  _t('rend', 0.023898, de: OkxPay.rendimento, dia: 7),
+];
+
+class _Nuvem extends CloudSync {
+  _Nuvem(this.lista);
+  List<OkxTransfer> lista;
+  String? pedido;
+  final Map<String, dynamic> ajustes = {};
+
+  @override
+  bool get available => true;
+  @override
+  bool get signedIn => true;
+  @override
+  Future<List<OkxTransfer>> okxTransfers(String endereco) async {
+    pedido = endereco;
+    return lista;
+  }
+
+  @override
+  Future<void> pushPreference(String chave, dynamic valor) async {
+    ajustes[chave] = valor;
+  }
+}
+
+class _Cotacao extends FxService {
+  @override
+  Future<double?> usdToBrl() async => 5;
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUp(() {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(_cofre, (_) async => null);
+  });
+  tearDown(() {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(_cofre, null);
+  });
+
+  group('Lançamentos a partir da blockchain', () {
+    final lista =
+        OkxPay.lancamentos(_carteira, carteira: _minha.toUpperCase(), usdBrl: 5);
+    LedgerEntry porTx(String id) => lista.firstWhere((e) => e.txId == id);
+
+    test('compra no cartão vira gasto em real', () {
+      final google = porTx('google');
+      expect(google.kind, LedgerKind.cardPurchase);
+      expect(google.change, closeTo(-86.35, 1e-9));
+      expect(google.coin, 'BRL');
+      expect(google.note, OkxPay.nomePadrao);
+    });
+
+    test('cashback, rendimento e depósito têm cada um o seu tipo', () {
+      expect(porTx('cash2').kind, LedgerKind.bonus);
+      expect(porTx('cash2').change, closeTo(43.175, 1e-9));
+      expect(porTx('rend').kind, LedgerKind.interest);
+      final dep = porTx('dep');
+      expect(dep.kind, LedgerKind.deposit);
+      expect(dep.neutral, isTrue, reason: 'dinheiro do próprio bolso');
+    });
+
+    test('endereço desconhecido vira transferência', () {
+      final outra = OkxPay.lancamentos(
+        [_t('x', 3, para: '0x1111111111111111111111111111111111111111')],
+        carteira: _minha,
+        usdBrl: 5,
+      ).single;
+      expect(outra.kind, LedgerKind.transferOut);
+    });
+
+    test('valida o formato do endereço', () {
+      expect(OkxPay.enderecoValido(_minha), isTrue);
+      expect(OkxPay.enderecoValido('0x123'), isFalse);
+      expect(OkxPay.enderecoValido('palavra palavra palavra'), isFalse);
+    });
+  });
+
+  group('No app', () {
+    Future<(AppState, _Nuvem)> conectado([List<OkxTransfer>? lista]) async {
+      final nuvem = _Nuvem(lista ?? _carteira);
+      final state = AppState(cloud: nuvem, fx: _Cotacao());
+      expect(await state.salvarCarteiraOkx(' ${_minha.toUpperCase()} '), isNull);
+      return (state, nuvem);
+    }
+
+    test('conectar lê a carteira e põe as compras nos gastos', () async {
+      final (state, nuvem) = await conectado();
+      expect(nuvem.pedido, _minha);
+      expect(nuvem.ajustes['okx_address'], _minha);
+      expect(state.entries, hasLength(_carteira.length));
+      expect(state.cardEntries, hasLength(3));
+      expect(state.cardSpentInMonth(DateTime(2026, 12)),
+          closeTo((0.18 + 4.60 + 17.27) * 5, 1e-6));
+    });
+
+    test('compra sem nome espera categoria, e nomear uma não muda as outras',
+        () async {
+      final (state, _) = await conectado();
+      final compras = state.cardEntries;
+      expect(compras.every(state.isUncategorized), isTrue);
+      expect(compras.map(state.displayNameOf).toSet(), {OkxPay.nomePadrao});
+
+      final google = compras.firstWhere((e) => e.txId == 'google');
+      await state.setEntryOverrides(google,
+          name: 'Google One', category: 'Assinaturas');
+
+      expect(state.displayNameOf(google), 'Google One');
+      expect(state.categoryOf(google), 'Assinaturas');
+      final netflix = compras.firstWhere((e) => e.txId == 'netflix');
+      expect(state.displayNameOf(netflix), OkxPay.nomePadrao);
+      expect(state.isUncategorized(netflix), isTrue);
+    });
+
+    test('compra nova de mesmo valor herda nome e categoria como sugestão',
+        () async {
+      final (state, nuvem) = await conectado();
+      final netflix = state.cardEntries.firstWhere((e) => e.txId == 'netflix');
+      await state.setEntryOverrides(netflix,
+          name: 'Netflix', category: 'Lazer', onlyThis: true);
+
+      nuvem.lista = [
+        ..._carteira,
+        _t('netflix-jan', 4.60, para: OkxPay.cartao, dia: 20),
+        _t('outra', 4.80, para: OkxPay.cartao, dia: 21),
+      ];
+      await state.sincronizarOkx();
+
+      final nova = state.cardEntries.firstWhere((e) => e.txId == 'netflix-jan');
+      expect(state.displayNameOf(nova), 'Netflix');
+      expect(state.categoryOf(nova), 'Lazer');
+      expect(state.isSuggestion(nova), isTrue);
+      expect(state.isUncategorized(nova), isFalse);
+
+      final outra = state.cardEntries.firstWhere((e) => e.txId == 'outra');
+      expect(state.displayNameOf(outra), OkxPay.nomePadrao);
+      expect(state.isSuggestion(outra), isFalse);
+
+      // Corrigir a sugestão vale só para ela.
+      await state.setEntryOverrides(nova, name: 'Spotify', onlyThis: true);
+      expect(state.displayNameOf(nova), 'Spotify');
+      expect(state.isSuggestion(nova), isFalse);
+      expect(state.displayNameOf(netflix), 'Netflix');
+    });
+
+    test('desconectar tira tudo do extrato', () async {
+      final (state, nuvem) = await conectado();
+      await state.removerCarteiraOkx();
+      expect(state.entries, isEmpty);
+      expect(state.okxAddress, isNull);
+      expect(nuvem.ajustes['okx_address'], '');
+    });
+
+    test('endereço inválido é recusado sem consultar nada', () async {
+      final nuvem = _Nuvem(_carteira);
+      final state = AppState(cloud: nuvem, fx: _Cotacao());
+      expect(await state.salvarCarteiraOkx('minha frase secreta'), isNotNull);
+      expect(nuvem.pedido, isNull);
+      expect(state.okxAddress, isNull);
+    });
+  });
+}

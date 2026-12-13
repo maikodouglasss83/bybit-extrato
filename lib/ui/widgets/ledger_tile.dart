@@ -160,6 +160,7 @@ class LedgerTile extends StatelessWidget {
       fmtTime(entry.time),
       if (entry.pending) 'pendente',
       if (entry.isCard) state.categoryOf(entry),
+      if (state.isSuggestion(entry)) 'sugestão',
       if (entry.isCard && state.isFixed(entry)) 'fixo',
       if (!entry.isCard && entry.note != null) entry.note!,
       if (entry.symbol != null) entry.symbol!,
@@ -373,6 +374,19 @@ class LedgerDetails extends StatelessWidget {
                     : 'Gasto variável — depende do mês',
               ),
             if (entry.cardLast4 != null) _row(context, 'Cartão', '•••• ${entry.cardLast4}'),
+            if (state.isSuggestion(entry))
+              _row(
+                context,
+                'Nome e categoria',
+                'Sugeridos por outra compra de mesmo valor. Toque e segure '
+                    'para corrigir.',
+              ),
+            if (state.dolaresOkx(entry) case final dolares?)
+              _row(
+                context,
+                'Valor na carteira',
+                '${dolares.toStringAsFixed(2).replaceAll('.', ',')} USDG',
+              ),
             if (entry.points != null && entry.points! > 0)
               _row(context, 'Pontos ganhos', '${entry.points}'),
             if (entry.symbol != null) _row(context, 'Par', entry.symbol!),
@@ -412,6 +426,7 @@ class LedgerDetails extends StatelessWidget {
         'withdraw' => 'Registro de saques',
         'transfer' => 'Transferências internas',
         'card' => 'Bybit Card',
+        'okx' => 'OKX Pay (blockchain X Layer)',
         LedgerEntry.fonteManual => 'Lançamento manual',
         _ => 'Extrato da conta',
       };

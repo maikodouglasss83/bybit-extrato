@@ -5,6 +5,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../budget.dart';
 import '../models.dart';
 import '../subscriptions.dart';
+import 'okx_pay.dart';
 
 /// Ajustes do usuário que ficam guardados no dispositivo.
 ///
@@ -404,6 +405,56 @@ class PreferencesStore {
       );
     } catch (_) {
       // Sem cofre, a fila vale enquanto a aba estiver aberta.
+    }
+  }
+
+  static const _kOkxAddress = 'okx_address';
+  static const _kOkxTransfers = 'okx_transfers';
+
+  /// Endereço público da carteira OKX Pay. Nulo quando não foi cadastrado.
+  Future<String?> loadOkxAddress() async {
+    try {
+      final v = await _storage.read(key: _kOkxAddress);
+      return v == null || v.isEmpty ? null : v;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> saveOkxAddress(String? endereco) async {
+    try {
+      if (endereco == null || endereco.isEmpty) {
+        await _storage.delete(key: _kOkxAddress);
+      } else {
+        await _storage.write(key: _kOkxAddress, value: endereco);
+      }
+    } catch (_) {
+      // Sem cofre, o endereço vale enquanto a aba estiver aberta.
+    }
+  }
+
+  /// Última leitura da carteira, para o app abrir com ela sem esperar a rede.
+  Future<List<OkxTransfer>> loadOkxTransfers() async {
+    try {
+      final raw = await _storage.read(key: _kOkxTransfers);
+      if (raw == null || raw.isEmpty) return const [];
+      return (jsonDecode(raw) as List<dynamic>)
+          .whereType<Map>()
+          .map((e) => OkxTransfer.fromJson(Map<String, dynamic>.from(e)))
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<void> saveOkxTransfers(List<OkxTransfer> lista) async {
+    try {
+      await _storage.write(
+        key: _kOkxTransfers,
+        value: jsonEncode(lista.map((t) => t.toJson()).toList()),
+      );
+    } catch (_) {
+      // Sem cofre, a próxima abertura lê a carteira de novo.
     }
   }
 

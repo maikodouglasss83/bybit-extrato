@@ -781,6 +781,7 @@ class _LinhaDaTabela extends StatelessWidget {
 
     final complemento = [
       if (entry.pending) 'pendente · o estabelecimento ainda não confirmou',
+      if (state.isSuggestion(entry)) 'nome sugerido',
       if (entry.neutral) 'transferência interna · fora dos totais',
       if (!entry.neutral && !entry.isCard && entry.note != null) entry.note!,
       if (entry.symbol != null) entry.symbol!,
