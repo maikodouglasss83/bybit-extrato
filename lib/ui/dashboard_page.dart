@@ -114,19 +114,20 @@ class _BalanceHero extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (temOkx) ...[
-            SegmentedButton<ContaNoInicio>(
-              showSelectedIcon: false,
-              style: const ButtonStyle(
-                visualDensity: VisualDensity.compact,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            Center(              child: SegmentedButton<ContaNoInicio>(
+                showSelectedIcon: false,
+                style: const ButtonStyle(
+                  visualDensity: VisualDensity.compact,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                segments: const [
+                  ButtonSegment(value: ContaNoInicio.todas, label: Text('Tudo')),
+                  ButtonSegment(value: ContaNoInicio.bybit, label: Text('Bybit')),
+                  ButtonSegment(value: ContaNoInicio.okx, label: Text('OKX Pay')),
+                ],
+                selected: {conta},
+                onSelectionChanged: (s) => state.escolherContaNoInicio(s.first),
               ),
-              segments: const [
-                ButtonSegment(value: ContaNoInicio.todas, label: Text('Tudo')),
-                ButtonSegment(value: ContaNoInicio.bybit, label: Text('Bybit')),
-                ButtonSegment(value: ContaNoInicio.okx, label: Text('OKX Pay')),
-              ],
-              selected: {conta},
-              onSelectionChanged: (s) => state.escolherContaNoInicio(s.first),
             ),
             const SizedBox(height: 14),
           ],
