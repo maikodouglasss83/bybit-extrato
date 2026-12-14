@@ -234,6 +234,17 @@ void main() {
       expect(state.totalEquityUsd, 0);
     });
 
+    test('a escolha da conta separa Bybit e OKX', () async {
+      final (state, _) = await conectado();
+      await Future<void>.delayed(Duration.zero);
+      expect(state.bybitEquityUsd, 0);
+      expect(state.bybitAvailableUsd, closeTo(0, 1e-9));
+      expect(state.okxComprasNoMesUsd(DateTime(2026, 12)),
+          closeTo(0.18 + 4.60 + 17.27, 1e-6));
+      state.escolherContaNoInicio(ContaNoInicio.okx);
+      expect(state.contaNoInicio, ContaNoInicio.okx);
+    });
+
     test('desconectar tira tudo do extrato', () async {
       final (state, nuvem) = await conectado();
       await state.removerCarteiraOkx();

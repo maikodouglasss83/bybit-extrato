@@ -90,8 +90,17 @@ class _BalanceHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tones = context.tones;
-    final equityUsd = state.totalEquityUsd;
-    final pnl = state.snapshot.totalPerpUPL;
+    // Sem carteira OKX não há o que escolher: vale tudo, que é a Bybit.
+    final temOkx = state.okxAddress != null;
+    final conta = temOkx ? state.contaNoInicio : ContaNoInicio.todas;
+    final equityUsd = switch (conta) {
+      ContaNoInicio.todas => state.totalEquityUsd,
+      ContaNoInicio.bybit => state.bybitEquityUsd,
+      ContaNoInicio.okx => state.okxSaldoUsd ?? 0,
+    };
+    final pnl = conta == ContaNoInicio.okx ? 0.0 : state.snapshot.totalPerpUPL;
+    String valor(double usd) =>
+        fmtFiat(state.toDisplay(usd), brl: state.showInBrl);
 
     return Container(
       padding: const EdgeInsets.all(24),
@@ -124,45 +133,85 @@ class _BalanceHero extends StatelessWidget {
                 _CurrencyToggle(state: state),
             ],
           ),
+          if (temOkx) ...[
+            const SizedBox(height: 4),
+            SegmentedButton<ContaNoInicio>(
+              showSelectedIcon: false,
+              style: const ButtonStyle(
+                visualDensity: VisualDensity.compact,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              segments: const [
+                ButtonSegment(value: ContaNoInicio.todas, label: Text('Tudo')),
+                ButtonSegment(value: ContaNoInicio.bybit, label: Text('Bybit')),
+                ButtonSegment(value: ContaNoInicio.okx, label: Text('OKX Pay')),
+              ],
+              selected: {conta},
+              onSelectionChanged: (s) => state.escolherContaNoInicio(s.first),
+            ),
+            const SizedBox(height: 12),
+          ],
           const SizedBox(height: 6),
           MaskedValue(
             hidden: state.hideBalances,
             maskLength: 8,
-            value: fmtFiat(state.toDisplay(equityUsd), brl: state.showInBrl),
+            value: valor(equityUsd),
             style: context.texts.displaySmall,
           ),
+          if (conta == ContaNoInicio.okx &&
+              (state.okxSaldoUsd == null || state.okxSaldoErro != null)) ...[
+            const SizedBox(height: 6),
+            Text(
+              state.okxSaldoErro ?? 'Lendo o saldo da carteira…',
+              style: context.texts.bodySmall?.copyWith(
+                color: state.okxSaldoErro == null ? tones.muted : tones.negative,
+              ),
+            ),
+          ],
           const SizedBox(height: 18),
           Wrap(
             spacing: 28,
             runSpacing: 14,
             children: [
-              _MiniStat(
-                label: 'Disponível',
-                value: fmtFiat(
-                  state.toDisplay(state.totalAvailableUsd),
-                  brl: state.showInBrl,
-                ),
-                hidden: state.hideBalances,
-              ),
-              _MiniStat(
-                label: 'Conta unificada',
-                value: fmtFiat(
-                  state.toDisplay(state.snapshot.totalEquity),
-                  brl: state.showInBrl,
-                ),
-                hidden: state.hideBalances,
-              ),
-              _MiniStat(
-                label: 'Conta de fundos',
-                value: fmtFiat(state.toDisplay(state.fundingUsd), brl: state.showInBrl),
-                hidden: state.hideBalances,
-              ),
-              if (state.okxSaldoUsd case final okx?)
+              if (conta == ContaNoInicio.okx) ...[
                 _MiniStat(
-                  label: 'OKX Pay',
-                  value: fmtFiat(state.toDisplay(okx), brl: state.showInBrl),
+                  label: 'Saldo em USDG',
+                  value: (state.okxSaldoUsd ?? 0)
+                      .toStringAsFixed(2)
+                      .replaceAll('.', ','),
                   hidden: state.hideBalances,
                 ),
+                _MiniStat(
+                  label: 'Compras no mês',
+                  value: valor(state.okxComprasNoMesUsd(DateTime.now())),
+                  hidden: state.hideBalances,
+                ),
+              ] else ...[
+                _MiniStat(
+                  label: 'Disponível',
+                  value: valor(conta == ContaNoInicio.bybit
+                      ? state.bybitAvailableUsd
+                      : state.totalAvailableUsd),
+                  hidden: state.hideBalances,
+                ),
+                _MiniStat(
+                  label: 'Conta unificada',
+                  value: valor(state.snapshot.totalEquity),
+                  hidden: state.hideBalances,
+                ),
+                _MiniStat(
+                  label: 'Conta de fundos',
+                  value: valor(state.fundingUsd),
+                  hidden: state.hideBalances,
+                ),
+                if (conta == ContaNoInicio.todas)
+                  if (state.okxSaldoUsd case final okx?)
+                    _MiniStat(
+                      label: 'OKX Pay',
+                      value: valor(okx),
+                      hidden: state.hideBalances,
+                    ),
+              ],
               if (pnl != 0)
                 _MiniStat(
                   label: 'Resultado aberto',
@@ -181,9 +230,13 @@ class _BalanceHero extends StatelessWidget {
               // a da esquerda cede espaço em vez de a linha estourar.
               Expanded(
                 child: Text(
-                  state.lastSync == null
-                      ? 'Nunca sincronizado'
-                      : 'Atualizado às ${fmtTime(state.lastSync!)}',
+                  conta == ContaNoInicio.okx
+                      ? (state.okxSaldoLidoEm == null
+                          ? 'Saldo da blockchain X Layer'
+                          : 'Lido às ${fmtTime(state.okxSaldoLidoEm!)}')
+                      : state.lastSync == null
+                          ? 'Nunca sincronizado'
+                          : 'Atualizado às ${fmtTime(state.lastSync!)}',
                   style: context.texts.bodySmall,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -191,7 +244,9 @@ class _BalanceHero extends StatelessWidget {
               ),
               const SizedBox(width: 12),
               Text(
-                'Conta ${state.snapshot.accountType}',
+                conta == ContaNoInicio.okx
+                    ? 'Não desconta pendentes'
+                    : 'Conta ${state.snapshot.accountType}',
                 style: context.texts.bodySmall,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,

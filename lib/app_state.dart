@@ -20,6 +20,9 @@ import 'util/format.dart';
 
 enum LoadPhase { booting, needsSetup, loading, ready, failed }
 
+/// Qual conta o topo do Início mostra.
+enum ContaNoInicio { todas, bybit, okx }
+
 /// Previsão de um compromisso mensal, deduzida do histórico.
 class FixedForecast {
   const FixedForecast({
@@ -1924,6 +1927,34 @@ class AppState extends ChangeNotifier {
   /// Saldo da carteira OKX Pay em dólar (USDG). Nulo enquanto não foi lido.
   double? okxSaldoUsd;
 
+  /// Por que o saldo não pôde ser lido, na última tentativa.
+  String? okxSaldoErro;
+  DateTime? okxSaldoLidoEm;
+
+  /// Conta escolhida no topo do Início.
+  ContaNoInicio contaNoInicio = ContaNoInicio.todas;
+
+  void escolherContaNoInicio(ContaNoInicio conta) {
+    contaNoInicio = conta;
+    notifyListeners();
+  }
+
+  /// Patrimônio só da Bybit: carteira unificada mais a de fundos.
+  double get bybitEquityUsd => snapshot.totalEquity + fundingUsd;
+
+  double get bybitAvailableUsd => totalAvailableUsd - (okxSaldoUsd ?? 0);
+
+  /// Quanto saiu em compras no cartão OKX no mês, em dólar, fora as ocultas.
+  double okxComprasNoMesUsd(DateTime mes) {
+    var total = 0.0;
+    for (final e in _okxEntries) {
+      if (e.kind != LedgerKind.cardPurchase || isHidden(e)) continue;
+      if (e.time.year != mes.year || e.time.month != mes.month) continue;
+      total += _okxDolares[e.id] ?? 0;
+    }
+    return total;
+  }
+
   /// Lê o saldo direto da blockchain. Não depende de login nem da chave da
   /// OKX, então funciona mesmo quando o histórico não pode ser lido.
   Future<void> _lerSaldoOkx() async {
@@ -1933,11 +1964,14 @@ class AppState extends ChangeNotifier {
       final saldo = await lerSaldoOkx(endereco);
       if (okxAddress != endereco) return;
       okxSaldoUsd = saldo;
+      okxSaldoErro = null;
+      okxSaldoLidoEm = DateTime.now();
       unawaited(_preferences.saveOkxBalance(saldo));
-      notifyListeners();
-    } catch (_) {
+    } catch (e) {
       // Fica o último saldo lido; a próxima atualização tenta de novo.
+      okxSaldoErro = 'Não foi possível ler o saldo: $e';
     }
+    notifyListeners();
   }
 
   /// Trocável nos testes, para não ir à rede.
