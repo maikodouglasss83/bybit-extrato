@@ -113,10 +113,34 @@ class _BalanceHero extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (temOkx) ...[
+            SegmentedButton<ContaNoInicio>(
+              showSelectedIcon: false,
+              style: const ButtonStyle(
+                visualDensity: VisualDensity.compact,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              segments: const [
+                ButtonSegment(value: ContaNoInicio.todas, label: Text('Tudo')),
+                ButtonSegment(value: ContaNoInicio.bybit, label: Text('Bybit')),
+                ButtonSegment(value: ContaNoInicio.okx, label: Text('OKX Pay')),
+              ],
+              selected: {conta},
+              onSelectionChanged: (s) => state.escolherContaNoInicio(s.first),
+            ),
+            const SizedBox(height: 14),
+          ],
           Row(
             children: [
               Expanded(
-                child: Text('PATRIMÔNIO TOTAL', style: context.texts.labelSmall),
+                child: Text(
+                  switch (conta) {
+                    ContaNoInicio.todas => 'PATRIMÔNIO TOTAL',
+                    ContaNoInicio.bybit => 'PATRIMÔNIO NA BYBIT',
+                    ContaNoInicio.okx => 'SALDO NO OKX PAY',
+                  },
+                  style: context.texts.labelSmall,
+                ),
               ),
               IconButton(
                 tooltip: state.hideBalances ? 'Mostrar valores' : 'Ocultar valores',
@@ -133,24 +157,6 @@ class _BalanceHero extends StatelessWidget {
                 _CurrencyToggle(state: state),
             ],
           ),
-          if (temOkx) ...[
-            const SizedBox(height: 4),
-            SegmentedButton<ContaNoInicio>(
-              showSelectedIcon: false,
-              style: const ButtonStyle(
-                visualDensity: VisualDensity.compact,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-              segments: const [
-                ButtonSegment(value: ContaNoInicio.todas, label: Text('Tudo')),
-                ButtonSegment(value: ContaNoInicio.bybit, label: Text('Bybit')),
-                ButtonSegment(value: ContaNoInicio.okx, label: Text('OKX Pay')),
-              ],
-              selected: {conta},
-              onSelectionChanged: (s) => state.escolherContaNoInicio(s.first),
-            ),
-            const SizedBox(height: 12),
-          ],
           const SizedBox(height: 6),
           MaskedValue(
             hidden: state.hideBalances,
