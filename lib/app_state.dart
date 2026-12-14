@@ -560,7 +560,7 @@ class AppState extends ChangeNotifier {
 
   /// Quantas compras estão esperando uma categoria.
   int get uncategorizedCount =>
-      cardEntries.where(isUncategorized).length;
+      _todasAsCompras.where(isUncategorized).length;
 
   bool hasCustomCategory(LedgerEntry e) =>
       _entryCategoryOverrides.containsKey(e.id) ||
@@ -1767,8 +1767,12 @@ class AppState extends ChangeNotifier {
   }
 
   /// Gasto do mês no cartão convertido para dólar, que é a moeda da régua.
-  double cardSpentUsdInMonth(DateTime month) => cardEntries
+  ///
+  /// Mede o nível de cashback da Bybit, então só conta o que passou no Bybit
+  /// Card, qualquer que seja a conta escolhida no Início.
+  double cardSpentUsdInMonth(DateTime month) => _todasAsCompras
       .where((e) =>
+          e.source != OkxPay.fonte &&
           e.time.year == month.year &&
           e.time.month == month.month &&
           e.kind == LedgerKind.cardPurchase &&
@@ -1890,7 +1894,15 @@ class AppState extends ChangeNotifier {
   }
 
   /// Compras do cartão já carregadas, da mais recente para a mais antiga.
-  List<LedgerEntry> get cardEntries {
+  ///
+  /// Segue a conta escolhida no topo do Início: com "OKX Pay", só as compras
+  /// do cartão OKX; com "Bybit", só as da Bybit. É o que faz gráficos,
+  /// categorias e compromissos mudarem junto com o seletor.
+  List<LedgerEntry> get cardEntries =>
+      _todasAsCompras.where(_naContaEscolhida).toList();
+
+  /// Todas as compras, de todas as contas, sem olhar o seletor.
+  List<LedgerEntry> get _todasAsCompras {
     // As pendentes entram em tudo o que soma gasto: o dinheiro já saiu do
     // limite no momento em que o cartão passou.
     final list = [
@@ -1900,6 +1912,19 @@ class AppState extends ChangeNotifier {
       ..._okxEntries.where((e) => e.isCard),
     ]..sort((a, b) => b.time.compareTo(a.time));
     return list;
+  }
+
+  /// O lançamento é da conta escolhida no topo do Início.
+  ///
+  /// Os lançamentos manuais ficam em "Tudo": registram dinheiro e outros
+  /// cartões, que não são nem da Bybit nem da OKX.
+  bool _naContaEscolhida(LedgerEntry e) {
+    if (okxAddress == null) return true;
+    return switch (contaNoInicio) {
+      ContaNoInicio.todas => true,
+      ContaNoInicio.bybit => e.source != OkxPay.fonte && !e.isManual,
+      ContaNoInicio.okx => e.source == OkxPay.fonte,
+    };
   }
 
   // ---------------------------------------------------------------------

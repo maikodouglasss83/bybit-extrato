@@ -245,6 +245,30 @@ void main() {
       expect(state.contaNoInicio, ContaNoInicio.okx);
     });
 
+    test('os gastos seguem a conta escolhida, e o nível da Bybit não', () async {
+      final (state, _) = await conectado();
+      await state.salvarLancamentoManual(
+        nome: 'Feira',
+        valorBrl: 80,
+        quando: DateTime(2026, 12, 10),
+        categoria: 'Mercado',
+      );
+      final dez = DateTime(2026, 12);
+      final okx = (0.18 + 4.60 + 17.27) * 5;
+
+      expect(state.cardSpentInMonth(dez), closeTo(okx + 80, 1e-6));
+      state.escolherContaNoInicio(ContaNoInicio.okx);
+      expect(state.cardSpentInMonth(dez), closeTo(okx, 1e-6));
+      expect(state.monthlySpending().single.value, closeTo(okx, 1e-6));
+      state.escolherContaNoInicio(ContaNoInicio.bybit);
+      expect(state.cardEntries, isEmpty);
+
+      // O extrato continua com tudo, para dar nome a qualquer compra.
+      expect(state.entries, hasLength(_carteira.length + 1));
+      // O nível de cashback mede só o Bybit Card.
+      expect(state.cardSpentUsdInMonth(dez), closeTo(80 / 5, 1e-6));
+    });
+
     test('desconectar tira tudo do extrato', () async {
       final (state, nuvem) = await conectado();
       await state.removerCarteiraOkx();
