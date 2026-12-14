@@ -164,7 +164,9 @@ class LedgerTile extends StatelessWidget {
       if (entry.isCard && state.isFixed(entry)) 'fixo',
       if (!entry.isCard && entry.note != null) entry.note!,
       if (entry.symbol != null) entry.symbol!,
-      if (entry.status != null) entry.status!,
+      // Na compra o campo traz a cidade: fica só nos detalhes, para a lista
+      // não repetir "SAO PAULO BRA" em toda linha.
+      if (entry.status != null && !entry.isCard) entry.status!,
     ].join(' · ');
 
     final oculto = state.isHidden(entry);
