@@ -121,9 +121,16 @@
     // Enquanto um deles existir, o navegador continua servindo o app antigo
     // do próprio cache — foi o que fez publicações novas não aparecerem. Sem
     // service worker, cada abertura pega o que está publicado.
+    //
+    // A exceção é o push-sw.js, que só entrega notificações e não guarda nada.
+    function ehDosAvisos(r) {
+      var w = r.active || r.waiting || r.installing;
+      return !!w && /push-sw\.js(\?|$)/.test(w.scriptURL);
+    }
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.getRegistrations()
-        .then(function (registros) {
+        .then(function (todos) {
+          var registros = todos.filter(function (r) { return !ehDosAvisos(r); });
           registros.forEach(function (r) { r.unregister(); });
           if (registros.length && window.caches) {
             caches.keys().then(function (nomes) {
@@ -133,6 +140,52 @@
         })
         .catch(function () { /* navegador sem suporte: nada a limpar */ });
     }
+
+    // Avisos de compra: o app chama estas funções pelo Dart.
+    function chaveEmBytes(base64url) {
+      var b64 = (base64url + '==='.slice((base64url.length + 3) % 4))
+        .replace(/-/g, '+').replace(/_/g, '/');
+      var bruto = atob(b64);
+      var bytes = new Uint8Array(bruto.length);
+      for (var i = 0; i < bruto.length; i++) bytes[i] = bruto.charCodeAt(i);
+      return bytes;
+    }
+    window.extratoAvisos = {
+      // 'ok', 'sem-suporte' (navegador sem push; no iPhone, só com o app
+      // adicionado à tela inicial) ou o estado da permissão.
+      situacao: function () {
+        if (!('serviceWorker' in navigator) || !('PushManager' in window) ||
+            !('Notification' in window)) return 'sem-suporte';
+        return Notification.permission;
+      },
+      ativar: function (chavePublica) {
+        return Notification.requestPermission().then(function (p) {
+          if (p !== 'granted') throw new Error('permissao-' + p);
+          return navigator.serviceWorker.register('push-sw.js', { scope: './' });
+        }).then(function () {
+          return navigator.serviceWorker.ready;
+        }).then(function (reg) {
+          return reg.pushManager.getSubscription().then(function (atual) {
+            return atual || reg.pushManager.subscribe({
+              userVisibleOnly: true,
+              applicationServerKey: chaveEmBytes(chavePublica),
+            });
+          });
+        }).then(function (inscricao) {
+          return JSON.stringify(inscricao.toJSON());
+        });
+      },
+      desativar: function () {
+        if (!('serviceWorker' in navigator)) return Promise.resolve(true);
+        return navigator.serviceWorker.getRegistrations().then(function (todos) {
+          return Promise.all(todos.filter(ehDosAvisos).map(function (r) {
+            return r.pushManager.getSubscription().then(function (i) {
+              return i ? i.unsubscribe() : true;
+            }).then(function () { return r.unregister(); });
+          }));
+        }).then(function () { return true; });
+      },
+    };
 
     window.addEventListener('flutter-first-frame', function () {
       var el = document.getElementById('loading');

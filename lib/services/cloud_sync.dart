@@ -147,6 +147,61 @@ class CloudSync {
     ];
   }
 
+  /// Este usuário pediu avisos de compra no cartão OKX.
+  Future<bool> avisoOkxAtivo() async {
+    final client = _client;
+    final userId = _userId;
+    if (client == null || userId == null) return false;
+    final linhas = await client
+        .from('avisos_okx')
+        .select('user_id')
+        .eq('user_id', userId);
+    return (linhas as List).isNotEmpty;
+  }
+
+  /// Liga os avisos para este aparelho. Um por conta: o último aparelho a
+  /// ligar é o que recebe.
+  ///
+  /// As compras já avisadas são esquecidas de propósito: a próxima conferência
+  /// reaprende a carteira sem avisar o passado.
+  Future<void> salvarAvisoOkx(
+    String endereco,
+    Map<String, dynamic> inscricao,
+  ) async {
+    final client = _client;
+    final userId = _userId;
+    if (client == null || userId == null) {
+      throw StateError('Entre com a sua conta para ligar os avisos.');
+    }
+    await client.from('avisos_okx').upsert({
+      'user_id': userId,
+      'endereco': endereco,
+      'inscricao': inscricao,
+      'avisadas': null,
+      'verificado_em': null,
+      'atualizado_em': DateTime.now().toUtc().toIso8601String(),
+    }, onConflict: 'user_id');
+  }
+
+  /// Troca a carteira conferida, sem mexer na inscrição do aparelho.
+  Future<void> trocarCarteiraDoAviso(String endereco) async {
+    final client = _client;
+    final userId = _userId;
+    if (client == null || userId == null) return;
+    await client.from('avisos_okx').update({
+      'endereco': endereco,
+      'avisadas': null,
+      'atualizado_em': DateTime.now().toUtc().toIso8601String(),
+    }).eq('user_id', userId);
+  }
+
+  Future<void> removerAvisoOkx() async {
+    final client = _client;
+    final userId = _userId;
+    if (client == null || userId == null) return;
+    await client.from('avisos_okx').delete().eq('user_id', userId);
+  }
+
   // -------------------------------------------------------------------------
   // Arquivo de transações
   // -------------------------------------------------------------------------

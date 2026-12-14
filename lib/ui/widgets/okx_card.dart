@@ -114,6 +114,34 @@ class _OkxCardState extends State<OkxCard> {
               style: context.texts.bodySmall,
             ),
           ],
+          if (endereco != null && !_editando) ...[
+            const SizedBox(height: 6),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Avisar quando chegar compra'),
+              subtitle: Text(
+                state.situacaoDosAvisos == 'sem-suporte'
+                    ? 'No iPhone, funciona com o app adicionado à Tela de Início.'
+                    : 'Uma notificação neste aparelho a cada compra nova, para '
+                        'você dar nome e categoria.',
+                style: context.texts.bodySmall,
+              ),
+              value: state.okxAvisos == true,
+              onChanged: state.okxAvisosMudando
+                  ? null
+                  : (ligar) async {
+                      setState(() => _erro = null);
+                      if (ligar) {
+                        final problema = await state.ativarAvisosOkx();
+                        if (mounted && problema != null) {
+                          setState(() => _erro = problema);
+                        }
+                      } else {
+                        await state.desativarAvisosOkx();
+                      }
+                    },
+            ),
+          ],
           if (mostrandoCampo) ...[
             const SizedBox(height: 14),
             TextField(

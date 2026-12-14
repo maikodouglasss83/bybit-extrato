@@ -1,4 +1,5 @@
 import 'dart:async' show StreamSubscription, unawaited;
+import 'dart:convert' show jsonDecode;
 import 'dart:math' show max;
 
 import 'package:flutter/foundation.dart' show ChangeNotifier, visibleForTesting;
@@ -6,6 +7,7 @@ import 'package:flutter/foundation.dart' show ChangeNotifier, visibleForTesting;
 import 'budget.dart';
 import 'models.dart';
 import 'subscriptions.dart';
+import 'services/avisos.dart';
 import 'services/bybit_client.dart';
 import 'services/cloud_sync.dart';
 import 'services/credentials.dart';
@@ -1916,6 +1918,68 @@ class AppState extends ChangeNotifier {
   Map<String, double> _okxDolares = const {};
 
   bool okxSyncing = false;
+
+  /// Avisos de compra nova ligados para esta conta. Nulo enquanto não se sabe.
+  bool? okxAvisos;
+  bool okxAvisosMudando = false;
+
+  /// Ponte com as notificações do navegador. Trocável nos testes.
+  @visibleForTesting
+  AvisosDoNavegador avisosDoNavegador = const AvisosDoNavegador();
+
+  /// 'granted', 'default', 'denied' ou 'sem-suporte'.
+  String get situacaoDosAvisos => avisosDoNavegador.situacao();
+
+  /// Pede permissão neste aparelho e passa a avisar cada compra nova.
+  /// Devolve o motivo quando não deu.
+  Future<String?> ativarAvisosOkx() async {
+    final endereco = okxAddress;
+    if (endereco == null) return 'Conecte a carteira primeiro.';
+    if (!_cloud.available || !_cloud.signedIn) {
+      return 'Entre com a sua conta Google para ligar os avisos.';
+    }
+    okxAvisosMudando = true;
+    notifyListeners();
+    String? problema;
+    try {
+      final inscricao = jsonDecode(
+        await avisosDoNavegador.ativar(chavePublicaDosAvisos),
+      ) as Map<String, dynamic>;
+      await _cloud.salvarAvisoOkx(endereco, inscricao);
+      okxAvisos = true;
+    } catch (e) {
+      final texto = '$e';
+      if (texto.contains('sem-suporte')) {
+        problema = 'Este navegador não recebe notificações. No iPhone, '
+            'adicione o app à Tela de Início (Compartilhar › Adicionar à Tela '
+            'de Início) e ligue por lá.';
+      } else if (texto.contains('permissao-denied')) {
+        problema = 'As notificações estão bloqueadas para o app. Libere nos '
+            'ajustes do navegador ou do celular e tente de novo.';
+      } else if (texto.contains('permissao-')) {
+        problema = 'Sem a permissão de notificação não dá para avisar.';
+      } else {
+        problema = 'Não foi possível ligar os avisos: $texto';
+      }
+    }
+    okxAvisosMudando = false;
+    notifyListeners();
+    return problema;
+  }
+
+  Future<void> desativarAvisosOkx() async {
+    okxAvisosMudando = true;
+    notifyListeners();
+    try {
+      await _cloud.removerAvisoOkx();
+      await avisosDoNavegador.desativar();
+      okxAvisos = false;
+    } catch (_) {
+      // Fica como estava; o interruptor mostra o estado real.
+    }
+    okxAvisosMudando = false;
+    notifyListeners();
+  }
   String? okxError;
   DateTime? okxLastSync;
 
@@ -1958,6 +2022,9 @@ class AppState extends ChangeNotifier {
     await _preferences.saveOkxAddress(limpo);
     await _preferences.saveOkxTransfers(_okxTransfers);
     _syncPreference(_kSyncCarteiraOkx, limpo);
+    if (okxAvisos == true) {
+      unawaited(_cloud.trocarCarteiraDoAviso(limpo).catchError((_) {}));
+    }
     await sincronizarOkx();
     return okxError;
   }
@@ -1972,6 +2039,7 @@ class AppState extends ChangeNotifier {
     await _preferences.saveOkxAddress(null);
     await _preferences.saveOkxTransfers(const []);
     _syncPreference(_kSyncCarteiraOkx, '');
+    if (okxAvisos == true) unawaited(desativarAvisosOkx());
   }
 
   /// Lê de novo a carteira na blockchain.
@@ -1997,6 +2065,7 @@ class AppState extends ChangeNotifier {
             : null;
         okxLastSync = DateTime.now();
         _montarOkx();
+        okxAvisos ??= await _cloud.avisoOkxAtivo().catchError((_) => false);
         await _preferences.saveOkxTransfers(lista);
       }
     } catch (e) {

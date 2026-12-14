@@ -1,5 +1,6 @@
 import 'package:bybit_extrato/app_state.dart';
 import 'package:bybit_extrato/models.dart';
+import 'package:bybit_extrato/services/avisos.dart';
 import 'package:bybit_extrato/services/cloud_sync.dart';
 import 'package:bybit_extrato/services/fx.dart';
 import 'package:bybit_extrato/services/okx_pay.dart';
@@ -51,6 +52,31 @@ class _Nuvem extends CloudSync {
   Future<void> pushPreference(String chave, dynamic valor) async {
     ajustes[chave] = valor;
   }
+
+  ({String endereco, Map<String, dynamic> inscricao})? aviso;
+  @override
+  Future<bool> avisoOkxAtivo() async => aviso != null;
+  @override
+  Future<void> salvarAvisoOkx(String endereco, Map<String, dynamic> inscricao) async =>
+      aviso = (endereco: endereco, inscricao: inscricao);
+  @override
+  Future<void> trocarCarteiraDoAviso(String endereco) async =>
+      aviso = (endereco: endereco, inscricao: aviso!.inscricao);
+  @override
+  Future<void> removerAvisoOkx() async => aviso = null;
+}
+
+class _Navegador implements AvisosDoNavegador {
+  _Navegador(this.resposta);
+  final String resposta;
+  bool desativado = false;
+  @override
+  String situacao() => 'granted';
+  @override
+  Future<String> ativar(String chavePublica) async =>
+      resposta.startsWith('{') ? resposta : throw Exception(resposta);
+  @override
+  Future<void> desativar() async => desativado = true;
 }
 
 class _Cotacao extends FxService {
@@ -189,6 +215,41 @@ void main() {
       expect(await state.salvarCarteiraOkx('minha frase secreta'), isNotNull);
       expect(nuvem.pedido, isNull);
       expect(state.okxAddress, isNull);
+    });
+  });
+
+  group('Avisos de compra', () {
+    Future<(AppState, _Nuvem)> conectado(String navegador) async {
+      final nuvem = _Nuvem(_carteira);
+      final state = AppState(cloud: nuvem, fx: _Cotacao())
+        ..avisosDoNavegador = _Navegador(navegador);
+      await state.salvarCarteiraOkx(_minha);
+      return (state, nuvem);
+    }
+
+    test('ligar guarda a carteira e a inscrição do aparelho', () async {
+      final (state, nuvem) = await conectado('{"endpoint":"https://push/x"}');
+      expect(state.okxAvisos, isFalse);
+      expect(await state.ativarAvisosOkx(), isNull);
+      expect(state.okxAvisos, isTrue);
+      expect(nuvem.aviso?.endereco, _minha);
+      expect(nuvem.aviso?.inscricao['endpoint'], 'https://push/x');
+    });
+
+    test('permissão negada explica como liberar', () async {
+      final (state, nuvem) = await conectado('Error: permissao-denied');
+      expect(await state.ativarAvisosOkx(), contains('bloqueadas'));
+      expect(state.okxAvisos, isNot(isTrue));
+      expect(nuvem.aviso, isNull);
+    });
+
+    test('desconectar a carteira desliga os avisos', () async {
+      final (state, nuvem) = await conectado('{"endpoint":"https://push/x"}');
+      await state.ativarAvisosOkx();
+      await state.removerCarteiraOkx();
+      await Future<void>.delayed(Duration.zero);
+      expect(nuvem.aviso, isNull);
+      expect((state.avisosDoNavegador as _Navegador).desativado, isTrue);
     });
   });
 }
