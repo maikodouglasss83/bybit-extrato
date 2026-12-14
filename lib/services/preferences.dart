@@ -410,6 +410,28 @@ class PreferencesStore {
 
   static const _kOkxAddress = 'okx_address';
   static const _kOkxTransfers = 'okx_transfers';
+  static const _kOkxBalance = 'okx_balance';
+
+  /// Último saldo lido, para o patrimônio já abrir completo.
+  Future<double?> loadOkxBalance() async {
+    try {
+      return double.tryParse(await _storage.read(key: _kOkxBalance) ?? '');
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> saveOkxBalance(double? saldo) async {
+    try {
+      if (saldo == null) {
+        await _storage.delete(key: _kOkxBalance);
+      } else {
+        await _storage.write(key: _kOkxBalance, value: '$saldo');
+      }
+    } catch (_) {
+      // Sem cofre, o saldo é lido de novo na próxima abertura.
+    }
+  }
 
   /// Endereço público da carteira OKX Pay. Nulo quando não foi cadastrado.
   Future<String?> loadOkxAddress() async {

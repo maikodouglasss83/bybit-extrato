@@ -157,6 +157,12 @@ class _BalanceHero extends StatelessWidget {
                 value: fmtFiat(state.toDisplay(state.fundingUsd), brl: state.showInBrl),
                 hidden: state.hideBalances,
               ),
+              if (state.okxSaldoUsd case final okx?)
+                _MiniStat(
+                  label: 'OKX Pay',
+                  value: fmtFiat(state.toDisplay(okx), brl: state.showInBrl),
+                  hidden: state.hideBalances,
+                ),
               if (pnl != 0)
                 _MiniStat(
                   label: 'Resultado aberto',

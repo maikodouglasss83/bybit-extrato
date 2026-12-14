@@ -4,7 +4,11 @@ import 'package:bybit_extrato/services/avisos.dart';
 import 'package:bybit_extrato/services/cloud_sync.dart';
 import 'package:bybit_extrato/services/fx.dart';
 import 'package:bybit_extrato/services/okx_pay.dart';
+import 'dart:convert';
+
 import 'package:flutter/services.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _cofre = MethodChannel('plugins.it_nomads.com/flutter_secure_storage');
@@ -79,6 +83,8 @@ class _Navegador implements AvisosDoNavegador {
   Future<void> desativar() async => desativado = true;
 }
 
+Future<double> _saldoFalso(String _) async => 22.355019;
+
 class _Cotacao extends FxService {
   @override
   Future<double?> usdToBrl() async => 5;
@@ -127,6 +133,21 @@ void main() {
       expect(outra.kind, LedgerKind.transferOut);
     });
 
+    test('saldo lê o USDG da carteira, com 6 casas', () async {
+      String? pedido;
+      final cliente = MockClient((req) async {
+        pedido = req.body;
+        return http.Response(
+          jsonEncode({'jsonrpc': '2.0', 'id': 1, 'result': '0x${'1551c4b'.padLeft(64, '0')}'}),
+          200,
+        );
+      });
+      final saldo = await OkxPay.saldo(_minha, cliente: cliente);
+      expect(saldo, closeTo(22.355019, 1e-9));
+      expect(pedido, contains(OkxPay.tokenUsdg));
+      expect(pedido, contains('0x70a08231${_minha.substring(2).padLeft(64, '0')}'));
+    });
+
     test('valida o formato do endereço', () {
       expect(OkxPay.enderecoValido(_minha), isTrue);
       expect(OkxPay.enderecoValido('0x123'), isFalse);
@@ -137,7 +158,7 @@ void main() {
   group('No app', () {
     Future<(AppState, _Nuvem)> conectado([List<OkxTransfer>? lista]) async {
       final nuvem = _Nuvem(lista ?? _carteira);
-      final state = AppState(cloud: nuvem, fx: _Cotacao());
+      final state = AppState(cloud: nuvem, fx: _Cotacao())..lerSaldoOkx = _saldoFalso;
       expect(await state.salvarCarteiraOkx(' ${_minha.toUpperCase()} '), isNull);
       return (state, nuvem);
     }
@@ -201,6 +222,18 @@ void main() {
       expect(state.displayNameOf(netflix), 'Netflix');
     });
 
+    test('o saldo da carteira entra no patrimônio e no disponível', () async {
+      final (state, _) = await conectado();
+      await Future<void>.delayed(Duration.zero);
+      expect(state.okxSaldoUsd, closeTo(22.355019, 1e-9));
+      expect(state.totalEquityUsd, closeTo(22.355019, 1e-9));
+      expect(state.totalAvailableUsd, closeTo(22.355019, 1e-9));
+
+      await state.removerCarteiraOkx();
+      expect(state.okxSaldoUsd, isNull);
+      expect(state.totalEquityUsd, 0);
+    });
+
     test('desconectar tira tudo do extrato', () async {
       final (state, nuvem) = await conectado();
       await state.removerCarteiraOkx();
@@ -211,7 +244,7 @@ void main() {
 
     test('endereço inválido é recusado sem consultar nada', () async {
       final nuvem = _Nuvem(_carteira);
-      final state = AppState(cloud: nuvem, fx: _Cotacao());
+      final state = AppState(cloud: nuvem, fx: _Cotacao())..lerSaldoOkx = _saldoFalso;
       expect(await state.salvarCarteiraOkx('minha frase secreta'), isNotNull);
       expect(nuvem.pedido, isNull);
       expect(state.okxAddress, isNull);
@@ -221,7 +254,7 @@ void main() {
   group('Avisos de compra', () {
     Future<(AppState, _Nuvem)> conectado(String navegador) async {
       final nuvem = _Nuvem(_carteira);
-      final state = AppState(cloud: nuvem, fx: _Cotacao())
+      final state = AppState(cloud: nuvem, fx: _Cotacao())..lerSaldoOkx = _saldoFalso
         ..avisosDoNavegador = _Navegador(navegador);
       await state.salvarCarteiraOkx(_minha);
       return (state, nuvem);

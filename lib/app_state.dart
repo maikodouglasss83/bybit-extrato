@@ -372,11 +372,13 @@ class AppState extends ChangeNotifier {
       fundingCoins.fold<double>(0, (sum, c) => sum + c.usdValue);
 
   /// Patrimônio somando a carteira unificada e a de fundos.
-  double get totalEquityUsd => snapshot.totalEquity + fundingUsd;
+  double get totalEquityUsd =>
+      snapshot.totalEquity + fundingUsd + (okxSaldoUsd ?? 0);
 
   /// Saldo que pode ser usado agora, nas duas carteiras.
   double get totalAvailableUsd =>
       snapshot.totalAvailableBalance +
+      (okxSaldoUsd ?? 0) +
       fundingCoins.fold<double>(
         0,
         (sum, c) => sum + usdValueOf(c.coin, c.availableToWithdraw),
@@ -1919,6 +1921,29 @@ class AppState extends ChangeNotifier {
 
   bool okxSyncing = false;
 
+  /// Saldo da carteira OKX Pay em dólar (USDG). Nulo enquanto não foi lido.
+  double? okxSaldoUsd;
+
+  /// Lê o saldo direto da blockchain. Não depende de login nem da chave da
+  /// OKX, então funciona mesmo quando o histórico não pode ser lido.
+  Future<void> _lerSaldoOkx() async {
+    final endereco = okxAddress;
+    if (endereco == null) return;
+    try {
+      final saldo = await lerSaldoOkx(endereco);
+      if (okxAddress != endereco) return;
+      okxSaldoUsd = saldo;
+      unawaited(_preferences.saveOkxBalance(saldo));
+      notifyListeners();
+    } catch (_) {
+      // Fica o último saldo lido; a próxima atualização tenta de novo.
+    }
+  }
+
+  /// Trocável nos testes, para não ir à rede.
+  @visibleForTesting
+  Future<double> Function(String endereco) lerSaldoOkx = OkxPay.saldo;
+
   /// Avisos de compra nova ligados para esta conta. Nulo enquanto não se sabe.
   bool? okxAvisos;
   bool okxAvisosMudando = false;
@@ -2014,7 +2039,10 @@ class AppState extends ChangeNotifier {
     if (!OkxPay.enderecoValido(limpo)) {
       return 'Endereço inválido. Ele começa com 0x e tem 42 caracteres.';
     }
-    if (limpo != okxAddress) _okxTransfers = const [];
+    if (limpo != okxAddress) {
+      _okxTransfers = const [];
+      okxSaldoUsd = null;
+    }
     okxAddress = limpo;
     okxError = null;
     _montarOkx();
@@ -2031,6 +2059,8 @@ class AppState extends ChangeNotifier {
 
   Future<void> removerCarteiraOkx() async {
     okxAddress = null;
+    okxSaldoUsd = null;
+    unawaited(_preferences.saveOkxBalance(null));
     okxError = null;
     okxLastSync = null;
     _okxTransfers = const [];
@@ -2046,6 +2076,7 @@ class AppState extends ChangeNotifier {
   Future<void> sincronizarOkx() async {
     final endereco = okxAddress;
     if (endereco == null || okxSyncing) return;
+    unawaited(_lerSaldoOkx());
     if (!_cloud.available || !_cloud.signedIn) {
       okxError = 'Entre com a sua conta Google para sincronizar o OKX Pay.';
       notifyListeners();
@@ -2634,6 +2665,7 @@ class AppState extends ChangeNotifier {
     _manuaisARemover = fila?.remover ?? {};
     okxAddress = await _preferences.loadOkxAddress();
     _okxTransfers = await _preferences.loadOkxTransfers();
+    if (okxAddress != null) okxSaldoUsd = await _preferences.loadOkxBalance();
 
     // Sem projeto configurado isto é um no-op e o app segue só local.
     //

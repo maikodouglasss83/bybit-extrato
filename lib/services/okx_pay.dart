@@ -1,3 +1,7 @@
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+
 import '../models.dart';
 
 /// Uma transferência de token da carteira OKX Pay, como a blockchain registra.
@@ -61,6 +65,48 @@ class OkxPay {
   static const deposito = '0x5bce0feefaacb858df0c9910e2f59f9d400afaa8';
 
   static const fonte = 'okx';
+
+  /// O dólar digital (USDG) em que o saldo do Pay fica guardado.
+  static const tokenUsdg = '0x4ae46a509f6b1d9056937ba4500cb143933d2dc8';
+  static const _casasDoUsdg = 6;
+
+  /// Nó público da X Layer. Ao contrário da API de histórico, aceita chamada
+  /// direta do navegador e não pede chave: ler saldo é uma consulta simples.
+  static final _rpc = Uri.parse('https://rpc.xlayer.tech');
+
+  /// Saldo em USDG da carteira, lido da blockchain.
+  ///
+  /// Não desconta compras pendentes: elas só saem da carteira na liquidação.
+  static Future<double> saldo(String endereco, {http.Client? cliente}) async {
+    final semPrefixo = endereco.trim().toLowerCase().replaceFirst('0x', '');
+    final pedido = {
+      'jsonrpc': '2.0',
+      'id': 1,
+      'method': 'eth_call',
+      'params': [
+        // balanceOf(endereco)
+        {'to': tokenUsdg, 'data': '0x70a08231${semPrefixo.padLeft(64, '0')}'},
+        'latest',
+      ],
+    };
+    final c = cliente ?? http.Client();
+    try {
+      final r = await c
+          .post(_rpc,
+              headers: {'Content-Type': 'application/json'},
+              body: jsonEncode(pedido))
+          .timeout(const Duration(seconds: 15));
+      final corpo = jsonDecode(r.body) as Map<String, dynamic>;
+      final hex = corpo['result']?.toString() ?? '';
+      if (r.statusCode != 200 || !hex.startsWith('0x')) {
+        throw StateError('A rede X Layer não devolveu o saldo.');
+      }
+      final unidades = BigInt.parse(hex.substring(2).isEmpty ? '0' : hex.substring(2), radix: 16);
+      return unidades / BigInt.from(10).pow(_casasDoUsdg);
+    } finally {
+      if (cliente == null) c.close();
+    }
+  }
 
   /// Nome que aparece na compra até ganhar um apelido.
   static const nomePadrao = 'Cartão OKX';
