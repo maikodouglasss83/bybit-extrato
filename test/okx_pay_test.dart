@@ -263,7 +263,9 @@ void main() {
       state.escolherContaNoInicio(ContaNoInicio.bybit);
       expect(state.cardEntries, isEmpty);
 
-      // O extrato continua com tudo, para dar nome a qualquer compra.
+      // O extrato segue a mesma escolha.
+      expect(state.entries.where((e) => e.source == OkxPay.fonte), isEmpty);
+      state.escolherContaNoInicio(ContaNoInicio.todas);
       expect(state.entries, hasLength(_carteira.length + 1));
       // O nível de cashback mede só o Bybit Card.
       expect(state.cardSpentUsdInMonth(dez), closeTo(80 / 5, 1e-6));

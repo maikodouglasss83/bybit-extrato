@@ -267,6 +267,7 @@ class AppState extends ChangeNotifier {
       ..._lancamentosManuais,
       ..._okxEntries,
     ].where((e) {
+      if (!_naContaEscolhida(e)) return false;
       if (!_matchesFilter(e)) return false;
       if (query.isEmpty) return true;
       return e.coin.toLowerCase().contains(query) ||
@@ -560,7 +561,7 @@ class AppState extends ChangeNotifier {
 
   /// Quantas compras estão esperando uma categoria.
   int get uncategorizedCount =>
-      _todasAsCompras.where(isUncategorized).length;
+      cardEntries.where(isUncategorized).length;
 
   bool hasCustomCategory(LedgerEntry e) =>
       _entryCategoryOverrides.containsKey(e.id) ||

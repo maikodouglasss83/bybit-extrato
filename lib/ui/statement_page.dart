@@ -507,9 +507,32 @@ class _Ferramentas extends StatelessWidget {
       ),
     );
 
+    // A mesma escolha do Início: trocar aqui troca lá, e vice-versa.
+    final conta = state.okxAddress == null
+        ? null
+        : SegmentedButton<ContaNoInicio>(
+            showSelectedIcon: false,
+            style: const ButtonStyle(
+              visualDensity: VisualDensity.compact,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            segments: const [
+              ButtonSegment(value: ContaNoInicio.todas, label: Text('Tudo')),
+              ButtonSegment(value: ContaNoInicio.bybit, label: Text('Bybit')),
+              ButtonSegment(value: ContaNoInicio.okx, label: Text('OKX Pay')),
+            ],
+            selected: {state.contaNoInicio},
+            onSelectionChanged: (s) => state.escolherContaNoInicio(s.first),
+          );
+
     if (!compacto) {
       return Column(
         children: [
+          if (conta != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+              child: Center(child: conta),
+            ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
             child: busca,
@@ -524,6 +547,7 @@ class _Ferramentas extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
       child: Row(
         children: [
+          if (conta != null) ...[conta, const SizedBox(width: 16)],
           SizedBox(width: 320, child: busca),
           const SizedBox(width: 16),
           Expanded(child: filtros),
