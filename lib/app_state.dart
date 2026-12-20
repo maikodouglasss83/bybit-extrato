@@ -1981,6 +1981,24 @@ class AppState extends ChangeNotifier {
     return total;
   }
 
+  /// Quanto do cartão OKX volta como cashback: 2% de toda compra.
+  static const okxPercentualDeCashback = 0.02;
+
+  /// Cashback do cartão OKX que caiu na carteira no mês, em dólar.
+  double okxCashbackNoMesUsd(DateTime mes) {
+    var total = 0.0;
+    for (final e in _okxEntries) {
+      if (e.kind != LedgerKind.bonus || isHidden(e)) continue;
+      if (e.time.year != mes.year || e.time.month != mes.month) continue;
+      total += _okxDolares[e.id] ?? 0;
+    }
+    return total;
+  }
+
+  /// Cashback que as compras do mês no cartão OKX devem render, em dólar.
+  double okxCashbackEsperadoNoMesUsd(DateTime mes) =>
+      okxComprasNoMesUsd(mes) * okxPercentualDeCashback;
+
   /// Lê o saldo direto da blockchain. Não depende de login nem da chave da
   /// OKX, então funciona mesmo quando o histórico não pode ser lido.
   Future<void> _lerSaldoOkx() async {

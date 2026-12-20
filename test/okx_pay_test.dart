@@ -271,6 +271,15 @@ void main() {
       expect(state.cardSpentUsdInMonth(dez), closeTo(80 / 5, 1e-6));
     });
 
+    test('cashback OKX do mês: o que caiu e os 2% das compras', () async {
+      final (state, _) = await conectado();
+      final dez = DateTime(2026, 12);
+      expect(state.okxCashbackNoMesUsd(dez), closeTo(1.365 + 8.635, 1e-9));
+      expect(state.okxCashbackEsperadoNoMesUsd(dez),
+          closeTo((0.18 + 4.60 + 17.27) * 0.02, 1e-9));
+      expect(state.okxCashbackNoMesUsd(DateTime(2026, 11)), 0);
+    });
+
     test('desconectar tira tudo do extrato', () async {
       final (state, nuvem) = await conectado();
       await state.removerCarteiraOkx();

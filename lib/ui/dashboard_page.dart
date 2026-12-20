@@ -553,12 +553,16 @@ class _CardSpendingCard extends StatelessWidget {
     final gastoMes = state.cardSpentThisMonth;
     final moeda = state.cardCurrency;
     final maior = categorias.isEmpty ? 0.0 : categorias.first.value;
+    final conta =
+        state.okxAddress == null ? ContaNoInicio.bybit : state.contaNoInicio;
+    final temBybit = conta != ContaNoInicio.okx;
+    final temOkx = conta != ContaNoInicio.bybit;
 
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _CartaoDoTopo(state: state, onSeeAll: onSeeAll),
+          _CartaoDoTopo(state: state, conta: conta, onSeeAll: onSeeAll),
           const SizedBox(height: 18),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -578,7 +582,7 @@ class _CardSpendingCard extends StatelessWidget {
                   ],
                 ),
               ),
-              if (rewards.hasData)
+              if (temBybit && rewards.hasData)
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
@@ -598,9 +602,11 @@ class _CardSpendingCard extends StatelessWidget {
                 ),
             ],
           ),
-          const SizedBox(height: 20),
-          _TierGoal(state: state),
-          if (rewards.limit > 0) ...[
+          if (temBybit) ...[
+            const SizedBox(height: 20),
+            _TierGoal(state: state),
+          ],
+          if (temBybit && rewards.limit > 0) ...[
             const SizedBox(height: 18),
             Row(
               children: [
@@ -621,6 +627,31 @@ class _CardSpendingCard extends StatelessWidget {
                 backgroundColor: tones.surfaceAlt,
                 valueColor: const AlwaysStoppedAnimation(AppColors.accent),
               ),
+            ),
+          ],
+          if (temOkx) ...[
+            const SizedBox(height: 18),
+            _CashbackOkx(state: state),
+          ],
+          if (temBybit && temOkx && rewards.limit > 0) ...[
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Text('Cashback somado no mês', style: context.texts.titleSmall),
+                const Spacer(),
+                MaskedValue(
+                  hidden: state.hideBalances,
+                  maskLength: 6,
+                  value: state.formatValue(
+                    state.usdValueOf(rewards.limitUnit, rewards.usedLimit) +
+                        state.okxCashbackNoMesUsd(_esteMes()),
+                    'USD',
+                    signed: false,
+                  ),
+                  style: context.texts.titleSmall
+                      ?.copyWith(color: AppColors.accent),
+                ),
+              ],
             ),
           ],
           if (categorias.isNotEmpty) ...[
@@ -676,30 +707,100 @@ class _CardSpendingCard extends StatelessWidget {
   }
 }
 
+DateTime _esteMes() {
+  final agora = DateTime.now();
+  return DateTime(agora.year, agora.month);
+}
+
+/// Cashback do cartão OKX no mês: o que já caiu na carteira contra os 2%
+/// das compras. A diferença é cashback de compra que ainda não liquidou.
+class _CashbackOkx extends StatelessWidget {
+  const _CashbackOkx({required this.state});
+
+  final AppState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final mes = _esteMes();
+    final recebido = state.okxCashbackNoMesUsd(mes);
+    final esperado = state.okxCashbackEsperadoNoMesUsd(mes);
+    final progresso =
+        esperado <= 0 ? 0.0 : (recebido / esperado).clamp(0.0, 1.0);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Text('Cashback OKX do mês (2%)', style: context.texts.bodySmall),
+            const Spacer(),
+            MaskedValue(
+              hidden: state.hideBalances,
+              maskLength: 9,
+              value:
+                  '${state.formatValue(recebido, 'USD', signed: false)} / ${state.formatValue(esperado, 'USD', signed: false)}',
+              style: context.texts.bodySmall,
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(6),
+          child: LinearProgressIndicator(
+            value: progresso,
+            minHeight: 8,
+            backgroundColor: context.tones.surfaceAlt,
+            valueColor: const AlwaysStoppedAnimation(AppColors.accent),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'Já caiu na carteira / 2% das compras do mês',
+          style: context.texts.bodySmall?.copyWith(color: context.tones.muted),
+        ),
+      ],
+    );
+  }
+}
+
 /// O cartão desenhado no topo do bloco, como nos apps de banco.
 ///
 /// Dá rosto ao cartão de verdade: prateado, com as ondas e os últimos dígitos
 /// das compras. Não é o logo da Bybit — é o nome escrito, que é o que
 /// identifica de qual cartão são os números logo abaixo.
 class _CartaoDoTopo extends StatelessWidget {
-  const _CartaoDoTopo({required this.state, this.onSeeAll});
+  const _CartaoDoTopo({
+    required this.state,
+    required this.conta,
+    this.onSeeAll,
+  });
 
   final AppState state;
+  final ContaNoInicio conta;
   final VoidCallback? onSeeAll;
 
   @override
   Widget build(BuildContext context) {
     final digitos = state.cardLast4;
-    const tinta = Color(0xFF12181F);
+    // O da OKX é preto, como o cartão de verdade; os outros, prateados.
+    final escuro = conta == ContaNoInicio.okx;
+    final tinta = escuro ? Colors.white : const Color(0xFF12181F);
+    final nome = switch (conta) {
+      ContaNoInicio.bybit => 'BYBIT CARD',
+      ContaNoInicio.okx => 'OKX CARD',
+      ContaNoInicio.todas => 'BYBIT + OKX',
+    };
 
     return Container(
       height: 56,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(18),
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFFF8F9FB), Color(0xFFDCE0E7), Color(0xFFC0C6D1)],
+          colors: escuro
+              ? const [Color(0xFF2A2D33), Color(0xFF15171B), Color(0xFF050607)]
+              : const [Color(0xFFF8F9FB), Color(0xFFDCE0E7), Color(0xFFC0C6D1)],
         ),
         boxShadow: [
           BoxShadow(
@@ -712,7 +813,7 @@ class _CartaoDoTopo extends StatelessWidget {
       child: ClipRRect(
         borderRadius: BorderRadius.circular(18),
         child: CustomPaint(
-          painter: _OndasDoCartao(),
+          painter: _OndasDoCartao(escuro: escuro),
           // O cartão inteiro é o atalho: sem botão por cima do desenho.
           child: Material(
             color: Colors.transparent,
@@ -722,13 +823,15 @@ class _CartaoDoTopo extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 18),
                 child: Row(
                   children: [
-                    const Text(
-                      'BYBIT CARD',
+                    Text(
+                      nome,
                       style: TextStyle(
                         fontSize: 10.5,
                         fontWeight: FontWeight.w800,
                         letterSpacing: 1.8,
-                        color: Color(0xFF3B434E),
+                        color: escuro
+                            ? const Color(0xFFB8BEC8)
+                            : const Color(0xFF3B434E),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -739,7 +842,7 @@ class _CartaoDoTopo extends StatelessWidget {
                         textAlign: TextAlign.right,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 1.4,
@@ -760,6 +863,11 @@ class _CartaoDoTopo extends StatelessWidget {
 
 /// As ondas claras que atravessam o cartão prateado.
 class _OndasDoCartao extends CustomPainter {
+  _OndasDoCartao({this.escuro = false});
+
+  /// No cartão preto o brilho fica discreto.
+  final bool escuro;
+
   @override
   void paint(Canvas canvas, Size size) {
     void feixe(Color cor, double deslocamento) {
@@ -788,11 +896,11 @@ class _OndasDoCartao extends CustomPainter {
 
     // Duas passadas: a cinza dá profundidade, a branca dá o brilho.
     feixe(const Color(0xFF9AA3B0).withValues(alpha: 0.35), 0);
-    feixe(Colors.white.withValues(alpha: 0.75), 3);
+    feixe(Colors.white.withValues(alpha: escuro ? 0.16 : 0.75), 3);
   }
 
   @override
-  bool shouldRepaint(_OndasDoCartao old) => false;
+  bool shouldRepaint(_OndasDoCartao old) => old.escuro != escuro;
 }
 
 /// Escolha do período mostrado no gráfico de evolução.
