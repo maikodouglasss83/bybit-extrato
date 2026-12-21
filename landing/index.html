@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ExtratoCripto — não perca seu cashback</title>
-<meta name="description" content="Acompanhe quanto falta para manter o nível de cashback do seu cartão cripto, suas assinaturas reembolsadas e cada gasto por categoria.">
+<title>ExtratoCripto — seus cartões cripto em um só extrato</title>
+<meta name="description" content="Hub financeiro para quem paga com cartão cripto: Bybit Card e OKX Card no mesmo extrato, com saldo somado, gastos por categoria, assinaturas e o cashback de cada cartão.">
 <meta property="og:title" content="ExtratoCripto — não perca seu cashback">
 <meta property="og:description" content="Seu cashback depende de uma conta que ninguém te mostra. O ExtratoCripto mostra.">
 <meta name="theme-color" content="#0B0D10">
@@ -199,6 +199,19 @@ form.signup { margin-top: 32px; max-width: 520px; }
 .card3d .tier { font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; color: rgba(255, 255, 255, .6); }
 .card3d .tier b { display: block; color: #fff; font-size: 1.05rem; letter-spacing: 0; text-transform: none; margin-top: 2px; }
 .contactless { width: 26px; height: 26px; color: rgba(255, 255, 255, .7); }
+.card3d .nome { font-size: .72rem; letter-spacing: .2em; font-weight: 800; color: rgba(255, 255, 255, .7); }
+/* O segundo cartão fica atrás, prateado: são duas carteiras num lugar só. */
+.card3d.atras {
+  top: 34%; left: 58%; transform: translate(-50%, -50%) rotate(6deg);
+  background: linear-gradient(135deg, #F4F6F9 0%, #D3D8E0 55%, #AEB5C1 100%);
+  border-color: rgba(255, 255, 255, .5); animation-delay: -3s;
+}
+.card3d.atras .nome, .card3d.atras .tier { color: rgba(18, 24, 31, .6); }
+.card3d.atras .tier b, .card3d.atras .digits { color: #12181F; }
+.card3d.atras .contactless { color: rgba(18, 24, 31, .55); }
+.seg { display: flex; gap: 4px; margin-top: 10px; padding: 3px; border-radius: 99px; background: var(--ink-3); font-size: .72rem; font-weight: 700; }
+.seg span { flex: 1; text-align: center; padding: 5px 0; border-radius: 99px; color: var(--on-ink-2); }
+.seg span.on { background: var(--orange); color: #1A1206; }
 
 .float {
   position: absolute; background: rgba(20, 23, 28, .92); color: var(--on-ink);
@@ -260,7 +273,7 @@ section { padding: clamp(72px, 10vw, 128px) 0; }
 
 /* Benefícios: três cartões grandes */
 .benefits { margin-top: 56px; display: grid; gap: 20px; }
-@media (min-width: 900px) { .benefits { grid-template-columns: repeat(3, 1fr); } }
+@media (min-width: 760px) { .benefits { grid-template-columns: repeat(2, 1fr); } }
 .benefit {
   background: var(--paper-2); border-radius: var(--radius); padding: 30px;
   display: flex; flex-direction: column; gap: 14px; min-height: 420px;
@@ -526,6 +539,7 @@ footer p { max-width: 80ch; margin-top: 18px; }
       <span class="brand-nome">ExtratoCripto</span>
     </a>
     <nav aria-label="Seções">
+      <a href="#cartoes">Cartões</a>
       <a href="#como-funciona">Como funciona</a>
       <a href="#calculadora">Calculadora</a>
       <a href="#preco">Preço</a>
@@ -544,12 +558,12 @@ footer p { max-width: 80ch; margin-top: 18px; }
   <section class="hero">
     <div class="wrap hero-grid">
       <div>
-        <span class="pill"><b>Novo</b> Para quem usa o Bybit Card</span>
-        <h1>Não perca seu <span class="big">cashback de até 10%</span> por falta de conta.</h1>
+        <span class="pill"><b>Novo</b> Bybit Card e OKX Card no mesmo lugar</span>
+        <h1>Todos os seus <span class="big">cartões cripto</span> em um só extrato.</h1>
         <p class="lead">
-          Seu nível de cashback depende de quanto você gasta no mês. O ExtratoCripto mostra
-          quanto falta para manter o seu, quais assinaturas estão sendo reembolsadas
-          e para onde foi cada real — antes de o mês virar.
+          Cada cartão cripto tem o seu app, o seu saldo e o seu cashback. O ExtratoCripto junta
+          tudo num hub financeiro: o patrimônio somado, cada gasto na categoria certa e quanto
+          voltou de cashback em cada cartão — com um toque para ver só um deles.
         </p>
 
         <form class="signup" id="lista" novalidate>
@@ -558,8 +572,8 @@ footer p { max-width: 80ch; margin-top: 18px; }
             <button class="btn btn-orange" type="submit">Quero acesso antecipado</button>
           </div>
           <p class="form-note">
-            <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Grátis com o Bybit Card</span>
-            <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Chave só de leitura</span>
+            <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Grátis para começar</span>
+            <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Só leitura, nada se move</span>
             <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Sem spam</span>
           </p>
         </form>
@@ -567,9 +581,20 @@ footer p { max-width: 80ch; margin-top: 18px; }
       </div>
 
       <div class="stage" aria-hidden="true">
+        <div class="card3d atras">
+          <div class="row">
+            <span class="nome">OKX CARD</span>
+            <svg class="contactless" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8.5 8.5a5 5 0 0 1 0 7M12 6a8.5 8.5 0 0 1 0 12M15.5 3.5a12 12 0 0 1 0 17"/></svg>
+          </div>
+          <span class="chip-gold"></span>
+          <div class="row">
+            <div class="tier">Cashback<b>2%</b></div>
+            <span class="digits num">USDG</span>
+          </div>
+        </div>
         <div class="card3d">
           <div class="row">
-            <div class="tier">Nível atual<b>Cashback 5%</b></div>
+            <div class="tier">Bybit Card<b>Cashback 5%</b></div>
             <svg class="contactless" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8.5 8.5a5 5 0 0 1 0 7M12 6a8.5 8.5 0 0 1 0 12M15.5 3.5a12 12 0 0 1 0 17"/></svg>
           </div>
           <span class="chip-gold"></span>
@@ -580,21 +605,22 @@ footer p { max-width: 80ch; margin-top: 18px; }
         </div>
 
         <div class="float float-meta">
-          <span class="tag">Meta do mês</span>
-          <div class="big num">R$ 1.620 <small>de R$ 2.500</small></div>
+          <span class="tag">Patrimônio · 2 cartões</span>
+          <div class="seg"><span class="on">Tudo</span><span>Bybit</span><span>OKX Pay</span></div>
+          <div class="big num">R$ 4.380</div>
           <div class="bar-track"><div class="bar-fill" id="heroFill"></div></div>
-          <p class="warn">Faltam <b>R$ 880</b> em 9 dias para manter o nível.</p>
+          <p class="warn">Gasto no mês: <b>R$ 1.620</b> somando os dois.</p>
         </div>
 
         <div class="float float-cash">
           <span class="coin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg></span>
-          <div><div class="v num">+ R$ 81,00</div><div class="l">cashback de setembro</div></div>
+          <div><div class="v num">+ R$ 96,40</div><div class="l">cashback somado do mês</div></div>
         </div>
 
         <div class="float float-subs">
-          <span class="tag">Assinaturas reembolsadas</span>
-          <div class="sub"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l6 3.5-6 3.5z" fill="currentColor"/></svg></span><span class="n">Streaming</span><span class="ok">100% de volta</span></div>
-          <div class="sub"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg></span><span class="n">Música</span><span class="ok">100% de volta</span></div>
+          <span class="tag">Compra nova</span>
+          <div class="sub"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h2l2 11h10l2-8H7"/><circle cx="9" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/></svg></span><span class="n">Mercado · OKX Card</span><span class="ok">R$ 21,99</span></div>
+          <div class="sub"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l6 3.5-6 3.5z" fill="currentColor"/></svg></span><span class="n">Streaming · Bybit Card</span><span class="ok">100% de volta</span></div>
         </div>
       </div>
     </div>
@@ -603,37 +629,50 @@ footer p { max-width: 80ch; margin-top: 18px; }
   <div class="strip">
     <div class="wrap">
       <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l7 3v6c0 4.4-3 8.3-7 9-4-.7-7-4.6-7-9V6z"/></svg>Chave só de leitura: ninguém move seu dinheiro</span>
-      <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>A chave fica no seu aparelho</span>
+      <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>OKX Card lido da blockchain, sem senha</span>
       <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>Celular e computador, sem instalar</span>
     </div>
   </div>
 
   <!-- ======================= BENEFÍCIOS ======================= -->
-  <section class="light">
+  <section class="light" id="cartoes">
     <div class="wrap">
       <div class="sec-head reveal">
-        <p class="kicker">Por que o ExtratoCripto</p>
-        <h2>O extrato que o seu cartão deveria ter.</h2>
-        <p>O app do cartão lista as compras e para por aí. O ExtratoCripto transforma essa lista na conta que decide quanto dinheiro volta para você.</p>
+        <p class="kicker">Por que um hub</p>
+        <h2>Um app por cartão não é controle financeiro.</h2>
+        <p>Quem paga com cripto quase sempre tem mais de um cartão — e nenhum deles mostra o todo. O ExtratoCripto junta as compras de todos, organiza e mostra quanto dinheiro volta para você.</p>
       </div>
 
       <div class="benefits">
         <article class="benefit reveal">
-          <p class="fig orange">2–10%</p>
-          <h3>Saiba sempre quanto falta para o seu nível</h3>
-          <p>Meta do mês, dias restantes e o valor exato que falta. Nada de descobrir no dia 1 que o cashback caiu.</p>
+          <p class="fig orange">1 extrato</p>
+          <h3>Todos os cartões, ou só um</h3>
+          <p>Patrimônio, gastos e extrato somados. Um toque em Bybit ou OKX Pay e tudo passa a mostrar só aquele cartão.</p>
           <div class="mock">
-            <span class="tag">Meta de setembro</span>
-            <div class="line"><span class="n">Gasto até agora</span><span class="v num">R$ 1.620</span></div>
-            <div class="mini-track"><i style="width:65%;background:linear-gradient(90deg,#FF9F1A,#FFB547)"></i></div>
-            <div class="line"><span class="n">Falta</span><span class="v num orange">R$ 880</span></div>
+            <span class="tag">Gasto em setembro</span>
+            <div class="line"><span class="d" style="background:#FF9F1A"></span><span class="n">Bybit Card</span><span class="v num">R$ 1.180</span></div>
+            <div class="mini-track"><i style="width:73%;background:linear-gradient(90deg,#FF9F1A,#FFB547)"></i></div>
+            <div class="line"><span class="d" style="background:#C9CFD8"></span><span class="n">OKX Card</span><span class="v num">R$ 440</span></div>
+            <div class="mini-track"><i style="width:27%;background:#C9CFD8"></i></div>
+          </div>
+        </article>
+
+        <article class="benefit reveal">
+          <p class="fig">+ R$ 96</p>
+          <h3>O cashback de cada cartão, somado</h3>
+          <p>Quanto voltou no mês em cada cartão e no total — e, no Bybit Card, quanto falta para manter o seu nível.</p>
+          <div class="mock">
+            <span class="tag">Cashback de setembro</span>
+            <div class="line"><span class="d" style="background:#FF9F1A"></span><span class="n">Bybit Card · nível 5%</span><span class="v num">R$ 59,00</span></div>
+            <div class="line"><span class="d" style="background:#C9CFD8"></span><span class="n">OKX Card · 2%</span><span class="v num">R$ 37,40</span></div>
+            <div class="line"><span class="n">Somado</span><span class="v num orange">R$ 96,40</span></div>
           </div>
         </article>
 
         <article class="benefit reveal">
           <p class="fig">100%</p>
           <h3>Suas assinaturas, somadas e com data</h3>
-          <p>Reconhece o que se repete todo mês, mostra quando cada uma vence e quanto elas custam por ano.</p>
+          <p>Reconhece o que se repete todo mês, em qualquer cartão, mostra quando cada uma vence e quanto custam por ano.</p>
           <div class="mock">
             <span class="tag">Vencem em outubro</span>
             <div class="line"><span class="d" style="background:#38BDF8"></span><span class="n">Streaming · dia 5</span><span class="v num">R$ 26,90</span></div>
@@ -662,9 +701,9 @@ footer p { max-width: 80ch; margin-top: 18px; }
   <section class="dark" id="calculadora">
     <div class="wrap">
       <div class="sec-head center reveal">
-        <p class="kicker">Faça a conta</p>
+        <p class="kicker">Faça a conta · Bybit Card</p>
         <h2>Quanto custa um mês abaixo da meta?</h2>
-        <p>Arraste para o quanto você gasta no cartão e escolha seu cashback atual.</p>
+        <p>No Bybit Card o cashback depende do nível, e o nível depende do gasto. Arraste para o quanto você gasta e escolha seu cashback atual.</p>
       </div>
 
       <div class="calc reveal">
@@ -712,24 +751,24 @@ footer p { max-width: 80ch; margin-top: 18px; }
           <button type="button" class="step on" data-i="0">
             <span class="n num">01</span>
             <div>
-              <h3>Crie uma chave só de leitura</h3>
-              <p>Na corretora, gere uma chave de API com permissão apenas de leitura. O ExtratoCripto mostra o passo a passo, tela por tela.</p>
+              <h3>Conecte seus cartões</h3>
+              <p>Bybit Card: uma chave de API só de leitura, com passo a passo tela por tela. OKX Card: basta o endereço público da carteira OKX Pay.</p>
             </div>
             <span class="prog"><i></i></span>
           </button>
           <button type="button" class="step" data-i="1">
             <span class="n num">02</span>
             <div>
-              <h3>Cole a chave no ExtratoCripto</h3>
-              <p>O app confere na hora se a chave é mesmo só de leitura e recusa qualquer uma que permita sacar ou negociar.</p>
+              <h3>O app confere a segurança</h3>
+              <p>A chave da Bybit precisa ser só de leitura, ou é recusada. Da OKX não vai senha nem frase-semente: as compras vêm da blockchain.</p>
             </div>
             <span class="prog"><i></i></span>
           </button>
           <button type="button" class="step" data-i="2">
             <span class="n num">03</span>
             <div>
-              <h3>Acompanhe tudo no mesmo lugar</h3>
-              <p>Meta do mês, categorias, assinaturas e extrato completo — no celular e no computador, sincronizados.</p>
+              <h3>Acompanhe tudo no mesmo hub</h3>
+              <p>Patrimônio somado, categorias, assinaturas, cashback e extrato completo — de todos os cartões ou de um só, no celular e no computador.</p>
             </div>
             <span class="prog"><i></i></span>
           </button>
@@ -740,28 +779,28 @@ footer p { max-width: 80ch; margin-top: 18px; }
             <span class="notch"></span>
             <div class="view on" data-v="0">
               <p class="v-title">Conectar</p>
-              <p class="v-sub">Crie a chave em 10 passos guiados</p>
+              <p class="v-sub">Escolha os cartões que você usa</p>
               <div class="v-card">
-                <div class="v-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Permissão: somente leitura</div>
-                <div class="v-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Sem saque, sem trade</div>
-                <div class="v-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Acesso ao cartão ligado</div>
+                <div class="v-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Bybit Card · chave só de leitura</div>
+                <div class="v-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>OKX Card · endereço público</div>
+                <div class="v-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Outros gastos · à mão</div>
               </div>
-              <div class="v-card"><p class="v-sub" style="margin:0">Passo 4 de 10</p><p style="font-size:.85rem;margin-top:6px">Marque apenas “Leitura” e “Cartão”.</p></div>
+              <div class="v-card"><p class="v-sub" style="margin:0">Bybit · passo 4 de 10</p><p style="font-size:.85rem;margin-top:6px">Marque apenas “Leitura” e “Cartão”.</p></div>
             </div>
             <div class="view" data-v="1">
-              <p class="v-title">Sua chave</p>
-              <p class="v-sub">Fica só neste aparelho</p>
+              <p class="v-title">Conferido</p>
+              <p class="v-sub">Nada aqui consegue mover dinheiro</p>
               <div class="v-card">
-                <div class="v-field">API Key <span>••••••c6v4</span></div>
-                <div class="v-field">Secret <span>••••••••••</span></div>
-                <div class="v-field">Permissão <b>Somente leitura ✓</b></div>
-                <div class="v-field">Validade <b>90 dias</b></div>
+                <div class="v-field">Bybit <b>Somente leitura ✓</b></div>
+                <div class="v-field">Chave <span>só neste aparelho</span></div>
+                <div class="v-field">OKX Pay <b>Endereço público ✓</b></div>
+                <div class="v-field">Frase-semente <b>nunca pedida</b></div>
               </div>
               <div class="v-btn">Conectar</div>
             </div>
             <div class="view" data-v="2">
               <p class="v-title">Gastos</p>
-              <p class="v-sub">Setembro de 2026</p>
+              <p class="v-sub">Setembro · Tudo · 2 cartões</p>
               <div class="v-donut"></div>
               <div class="v-legend">
                 <span><i style="background:#22D3A6"></i>Pessoais 33%</span>
@@ -770,8 +809,8 @@ footer p { max-width: 80ch; margin-top: 18px; }
                 <span><i style="background:#A78BFA"></i>Educação 15%</span>
               </div>
               <div class="v-card" style="padding:4px 12px">
-                <div class="v-row"><span class="ic" style="background:rgba(245,165,36,.15);color:#F5A524"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h2l2 11h10l2-8H7"/><circle cx="9" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/></svg></span><span class="n">Mercado<small>hoje · Alimentação</small></span><span class="val num">− R$ 21,99</span></div>
-                <div class="v-row"><span class="ic" style="background:rgba(108,140,255,.15);color:#6C8CFF"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="4" width="14" height="13" rx="3"/><path d="M5 12h14M8 20l1-3M16 20l-1-3"/></svg></span><span class="n">Bilhete único<small>ontem · Transporte</small></span><span class="val num">− R$ 50,00</span></div>
+                <div class="v-row"><span class="ic" style="background:rgba(245,165,36,.15);color:#F5A524"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h2l2 11h10l2-8H7"/><circle cx="9" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/></svg></span><span class="n">Mercado<small>hoje · OKX Card</small></span><span class="val num">− R$ 21,99</span></div>
+                <div class="v-row"><span class="ic" style="background:rgba(108,140,255,.15);color:#6C8CFF"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="4" width="14" height="13" rx="3"/><path d="M5 12h14M8 20l1-3M16 20l-1-3"/></svg></span><span class="n">Bilhete único<small>ontem · Bybit Card</small></span><span class="val num">− R$ 50,00</span></div>
               </div>
             </div>
           </div>
@@ -785,7 +824,7 @@ footer p { max-width: 80ch; margin-top: 18px; }
     <div class="wrap">
       <div class="sec-head reveal">
         <p class="kicker">Tudo o que vem junto</p>
-        <h2>Feito para quem leva o cashback a sério.</h2>
+        <h2>Feito para quem vive de cartão cripto.</h2>
       </div>
       <div class="features reveal">
         <div class="feature">
@@ -800,23 +839,23 @@ footer p { max-width: 80ch; margin-top: 18px; }
         </div>
         <div class="feature">
           <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h10"/></svg></span>
-          <h3>Histórico que não some</h3>
-          <p>A corretora guarda uns seis meses. O ExtratoCripto mantém tudo o que já viu, inclusive o que ela já apagou.</p>
+          <h3>Aviso de compra nova</h3>
+          <p>Passou o OKX Card, chega uma notificação. Você abre, dá nome e categoria, e o app aprende para as próximas.</p>
         </div>
         <div class="feature">
           <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></span>
-          <h3>Renomeie do seu jeito</h3>
-          <p>“PAG*77231 SAO PAULO” vira “Padaria do bairro”. Uma compra só ou todas do mesmo lugar.</p>
+          <h3>Renomeie, e o app aprende</h3>
+          <p>“PAG*77231 SAO PAULO” vira “Padaria do bairro”. Na próxima compra igual, o nome e a categoria já vêm sugeridos.</p>
         </div>
         <div class="feature">
           <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M8 12h8M12 8v8"/></svg></span>
-          <h3>Fixo contra variável</h3>
-          <p>O que é compromisso e o que é gasto do dia, com a data prevista de cada cobrança que ainda vem.</p>
+          <h3>Dinheiro e outros cartões</h3>
+          <p>Lance à mão o que não passou pelos cartões cripto, para o mês fechar com todos os seus gastos.</p>
         </div>
         <div class="feature">
           <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg></span>
-          <h3>Sincronizado entre aparelhos</h3>
-          <p>Entre com o Google e seus ajustes acompanham você do celular para o computador.</p>
+          <h3>Sincronizado e com histórico</h3>
+          <p>Entre com o Google e tudo acompanha você do celular ao computador — inclusive os meses que a corretora já apagou.</p>
         </div>
       </div>
     </div>
@@ -828,7 +867,7 @@ footer p { max-width: 80ch; margin-top: 18px; }
       <div class="sec-head center reveal">
         <p class="kicker">Segurança</p>
         <h2>Seu dinheiro não passa por aqui.</h2>
-        <p>O ExtratoCripto só lê. Não guarda sua chave em servidor, não movimenta nada, não vê sua senha.</p>
+        <p>O ExtratoCripto só lê. Não movimenta nada, não vê sua senha e nunca pede a frase-semente de nenhuma carteira.</p>
       </div>
       <div class="trust">
         <div class="trust-card reveal">
@@ -843,8 +882,8 @@ footer p { max-width: 80ch; margin-top: 18px; }
         </div>
         <div class="trust-card reveal">
           <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.01"/></svg></span>
-          <h3>Aviso antes de vencer</h3>
-          <p>Chaves de leitura expiram. O ExtratoCripto avisa com antecedência para você renovar sem perder nenhum dia de histórico.</p>
+          <h3>OKX Card pelo endereço público</h3>
+          <p>As compras do OKX Card ficam registradas na blockchain. O app lê pelo endereço público da carteira — o mesmo que você passaria para receber um pagamento.</p>
         </div>
       </div>
     </div>
@@ -855,8 +894,8 @@ footer p { max-width: 80ch; margin-top: 18px; }
     <div class="wrap">
       <div class="sec-head center reveal">
         <p class="kicker">Planos</p>
-        <h2>Com o Bybit Card, é grátis.</h2>
-        <p>Tudo o que você viu até aqui funciona sem pagar nada. O plano pago é para quem quer juntar as outras plataformas no mesmo extrato.</p>
+        <h2>Bybit Card e OKX Card, grátis.</h2>
+        <p>Tudo o que você viu até aqui funciona sem pagar nada. O plano pago é para quem quer juntar ainda mais plataformas no mesmo hub.</p>
       </div>
 
       <div style="text-align:center">
@@ -869,7 +908,7 @@ footer p { max-width: 80ch; margin-top: 18px; }
       <div class="planos">
         <div class="plan free reveal">
           <div class="name">
-            <h3>Bybit Card</h3>
+            <h3>Bybit + OKX</h3>
             <span class="badge">Grátis para sempre</span>
           </div>
 
@@ -880,17 +919,18 @@ footer p { max-width: 80ch; margin-top: 18px; }
           <p class="cobra">Sem cartão de crédito, sem prazo para acabar.</p>
 
           <ul>
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span><b>Meta do mês</b> com quanto falta e quantos dias restam</span></li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span><b>Bybit Card e OKX Card</b> no mesmo extrato, juntos ou separados</span></li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span><b>Cashback de cada cartão</b> somado e, no Bybit, a meta do nível</span></li>
             <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span><b>Assinaturas</b> reconhecidas, com data de vencimento e total do ano</span></li>
             <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span><b>Categorias automáticas</b> e planejamento por categoria</span></li>
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span><b>Histórico que não some</b>, inclusive o que a corretora já apagou</span></li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span><b>Aviso de compra nova</b> no OKX Card</span></li>
             <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span><b>Celular e computador</b> sincronizados, sem instalar nada</span></li>
           </ul>
 
           <!-- Quem ainda não tem o cartão já sai daqui com o código aplicado. -->
           <a class="btn btn-dark" href="https://www.bybit.com/pt-BR/invite?ref=PMLANBD&amp;share_to=link" target="_blank" rel="noopener">Começar de graça</a>
           <p class="fine">
-            Peça o Bybit Card pelo código e ganhe 10 USDT.<br>
+            Ainda sem Bybit Card? Peça pelo código e ganhe 10 USDT.<br>
             Já tem o cartão? <a href="#lista" style="color:inherit;font-weight:700">Entre na lista</a>.
           </p>
         </div>
@@ -910,9 +950,9 @@ footer p { max-width: 80ch; margin-top: 18px; }
 
           <ul>
             <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span><b>Tudo do plano grátis</b>, mais o que vem abaixo</span></li>
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span><b>Outras plataformas no mesmo extrato:</b> Ripio, OKX, Bitget Wallet, Ether.fi e P2P</span></li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span><b>Mais plataformas no mesmo hub:</b> Ripio, Bitget Wallet, Ether.fi e P2P</span></li>
             <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Conexão por <b>API ou login seguro</b>, sempre só de leitura</span></li>
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span><b>Saldo e gastos somados</b> de todas as contas, num lugar só</span></li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span><b>Saldo, gastos e cashback somados</b> de todas as contas</span></li>
             <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Cada <b>plataforma nova</b> entra no plano, sem custo extra</span></li>
           </ul>
 
@@ -930,7 +970,7 @@ footer p { max-width: 80ch; margin-top: 18px; }
       <div class="ref reveal">
         <div>
           <h3><span>Ainda não tem o cartão?</span>10 USDT pelo código — e até 120 USDT de boas-vindas.</h3>
-          <p>O ExtratoCripto é grátis para quem tem o Bybit Card. Se você ainda não tem, dá para começar ganhando duas vezes: o programa de indicação dá 10 USDT a quem entra pelo código, e o pacote de boas-vindas devolve 10% das compras qualificadas nos primeiros 30 dias, até 120 USDT.</p>
+          <p>O ExtratoCripto é grátis com o Bybit Card. Se você ainda não tem o cartão, dá para começar ganhando duas vezes: o programa de indicação dá 10 USDT a quem entra pelo código, e o pacote de boas-vindas devolve 10% das compras qualificadas nos primeiros 30 dias, até 120 USDT.</p>
           <ol>
             <li>Cadastre-se pelo botão ao lado: o código já vai preenchido.</li>
             <li>Peça o cartão virtual e conclua a verificação de identidade.</li>
@@ -972,12 +1012,16 @@ footer p { max-width: 80ch; margin-top: 18px; }
       </div>
       <div class="faq">
         <details>
-          <summary>O ExtratoCripto é da Bybit?<span class="plus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg></span></summary>
-          <p class="ans">Não. É um projeto independente, feito por um usuário do cartão que cansou de fazer essa conta na planilha. Ele usa a API oficial de leitura da corretora, com a chave que você mesmo cria.</p>
+          <summary>O ExtratoCripto é da Bybit ou da OKX?<span class="plus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg></span></summary>
+          <p class="ans">Não. É um projeto independente, feito por quem usa cartão cripto e cansou de juntar tudo na planilha. Na Bybit, usa a API oficial de leitura, com a chave que você mesmo cria; na OKX, os registros públicos da blockchain.</p>
         </details>
         <details>
           <summary>É seguro colar minha chave de API?<span class="plus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg></span></summary>
           <p class="ans">A chave é criada por você com permissão só de leitura — ela não saca, não transfere e não negocia. O app confere isso e recusa qualquer chave com mais poder. Ela fica criptografada no seu aparelho e não vai para nenhum servidor.</p>
+        </details>
+        <details>
+          <summary>Como o OKX Card entra sem senha?<span class="plus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg></span></summary>
+          <p class="ans">O OKX Card gasta o saldo da carteira OKX Pay, e cada compra fica registrada na blockchain X Layer. Você cola o endereço público da carteira e o app lê as compras, o cashback e o saldo. O endereço passa pelo nosso servidor só para consultar a blockchain. Ninguém consegue mover dinheiro com ele — e o ExtratoCripto nunca pede frase-semente nem chave privada. As compras aparecem quando a OKX as liquida, em geral dois ou três dias depois.</p>
         </details>
         <details>
           <summary>Preciso instalar alguma coisa?<span class="plus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg></span></summary>
@@ -985,11 +1029,11 @@ footer p { max-width: 80ch; margin-top: 18px; }
         </details>
         <details>
           <summary>Quanto vai custar?<span class="plus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg></span></summary>
-          <p class="ans">Com o Bybit Card, nada: o ExtratoCripto é grátis e continua grátis. O plano <b>Conectado</b>, de R$ 19,90 por mês (ou R$ 202,98 por ano, 15% de desconto, o que dá R$ 16,92 por mês), é para quem quiser juntar outras plataformas no mesmo extrato quando essas conexões abrirem.</p>
+          <p class="ans">Com o Bybit Card e o OKX Card, nada: o ExtratoCripto é grátis e continua grátis. O plano <b>Conectado</b>, de R$ 19,90 por mês (ou R$ 202,98 por ano, 15% de desconto, o que dá R$ 16,92 por mês), é para quem quiser juntar outras plataformas no mesmo extrato quando essas conexões abrirem.</p>
         </details>
         <details>
           <summary>Funciona com outras plataformas?<span class="plus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg></span></summary>
-          <p class="ans">Hoje, só com o Bybit Card. Ripio, OKX, Bitget Wallet, Ether.fi e P2P estão em construção e entram no plano Conectado conforme cada conexão fica pronta — por API ou login seguro, sempre só de leitura. Quem está na lista escolhe a ordem.</p>
+          <p class="ans">Hoje, com o Bybit Card e o OKX Card, além dos gastos que você lança à mão. Ripio, Bitget Wallet, Ether.fi e P2P estão em construção e entram no plano Conectado conforme cada conexão fica pronta — sempre só de leitura. Quem está na lista escolhe a ordem.</p>
         </details>
         <details>
           <summary>Como funciona o bônus de 10 USDT?<span class="plus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg></span></summary>
@@ -1007,7 +1051,7 @@ footer p { max-width: 80ch; margin-top: 18px; }
   <section class="dark closer">
     <div class="wrap reveal">
       <p class="kicker">Acesso antecipado</p>
-      <h2 style="margin-top:14px">Seu próximo nível começa com uma conta simples.</h2>
+      <h2 style="margin-top:14px">Seus cartões cripto, finalmente no mesmo extrato.</h2>
       <p class="lead">Deixe seu e-mail. Estou liberando aos poucos, para dar atenção a cada pessoa que entra.</p>
       <form class="signup" novalidate>
         <div class="field">
@@ -1029,8 +1073,8 @@ footer p { max-width: 80ch; margin-top: 18px; }
       </a>
       <span>© 2026 ExtratoCripto</span>
     </div>
-    <p><strong>ExtratoCripto</strong> é um projeto independente, sem qualquer vínculo, patrocínio ou aprovação da Bybit. “Bybit” e “Bybit Card” são marcas de seus respectivos donos e aparecem aqui apenas para indicar compatibilidade.</p>
-    <p>Cashback, níveis e regras de reembolso são definidos pela emissora do cartão e podem mudar sem aviso. Os valores desta página são ilustrativos. Este site não é recomendação financeira.</p>
+    <p><strong>ExtratoCripto</strong> é um projeto independente, sem qualquer vínculo, patrocínio ou aprovação da Bybit ou da OKX. “Bybit”, “Bybit Card”, “OKX”, “OKX Card” e “OKX Pay” são marcas de seus respectivos donos e aparecem aqui apenas para indicar compatibilidade.</p>
+    <p>Cashback, níveis e regras de reembolso são definidos pela emissora de cada cartão e podem mudar sem aviso. Os valores desta página são ilustrativos. Este site não é recomendação financeira.</p>
   </div>
 </footer>
 
